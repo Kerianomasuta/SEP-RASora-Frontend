@@ -1,0 +1,503 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import {
+  AiFinding,
+  EquipmentType,
+  PipeType,
+  RasEquipment,
+  RasModel,
+} from "@/types/ras";
+import { EQUIPMENT_CATALOG } from "@/data/mockData";
+import {
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Link2,
+  MousePointer,
+} from "lucide-react";
+
+interface Canvas2DProps {
+  model: RasModel;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  onMoveEquipment: (id: string, x: number, y: number) => void;
+  onDropNewEquipment: (type: EquipmentType, x: number, y: number) => void;
+  onAddPipe: (fromId: string, toId: string, type: PipeType) => void;
+  onDeletePipe: (pipeId: string) => void;
+  findings: AiFinding[];
+  readOnly?: boolean;
+  fullBleed?: boolean;
+}
+
+const PIXELS_PER_METER = 64;
+
+export default function Canvas2D({
+  model,
+  selectedId,
+  onSelect,
+  onMoveEquipment,
+  onDropNewEquipment,
+  onAddPipe,
+  onDeletePipe,
+  findings,
+  readOnly = false,
+  fullBleed = false,
+}: Canvas2DProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOffset, setDragOffset] = useState({ dx: 0, dy: 0 });
+  const [toolMode, setToolMode] = useState<"select" | "connect">("select");
+  const [newPipeType, setNewPipeType] = useState<PipeType>("gravity");
+  const [connectFromId, setConnectFromId] = useState<string | null>(null);
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const canvasWidthPx = model.floorWidthM * PIXELS_PER_METER;
+  const canvasHeightPx = model.floorLengthM * PIXELS_PER_METER;
+
+  const clientToMeter = (clientX: number, clientY: number) => {
+    if (!svgRef.current) return { x: 2, y: 2 };
+    const rect = svgRef.current.getBoundingClientRect();
+    const rawX = (clientX - rect.left) / (PIXELS_PER_METER * zoom);
+    const rawY = (clientY - rect.top) / (PIXELS_PER_METER * zoom);
+    return {
+      x:
+        Math.round(
+          Math.max(0.8, Math.min(model.floorWidthM - 0.8, rawX)) * 10
+        ) / 10,
+      y:
+        Math.round(
+          Math.max(0.8, Math.min(model.floorLengthM - 0.8, rawY)) * 10
+        ) / 10,
+    };
+  };
+
+  const handlePointerDownEquipment = (
+    e: React.PointerEvent,
+    eq: RasEquipment
+  ) => {
+    e.stopPropagation();
+    if (readOnly) {
+      onSelect(eq.id);
+      return;
+    }
+
+    if (toolMode === "connect") {
+      if (!connectFromId) {
+        setConnectFromId(eq.id);
+      } else if (connectFromId !== eq.id) {
+        onAddPipe(connectFromId, eq.id, newPipeType);
+        setConnectFromId(null);
+      }
+      return;
+    }
+
+    onSelect(eq.id);
+    const pt = clientToMeter(e.clientX, e.clientY);
+    setDraggingId(eq.id);
+    setDragOffset({ dx: pt.x - eq.x, dy: pt.y - eq.y });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const pt = clientToMeter(e.clientX, e.clientY);
+    setCursorPos(pt);
+    if (draggingId && !readOnly) {
+      onMoveEquipment(
+        draggingId,
+        Math.round((pt.x - dragOffset.dx) * 10) / 10,
+        Math.round((pt.y - dragOffset.dy) * 10) / 10
+      );
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    if (readOnly) return;
+    const eqType = e.dataTransfer.getData(
+      "application/ras-equipment"
+    ) as EquipmentType;
+    if (!eqType) return;
+    const pt = clientToMeter(e.clientX, e.clientY);
+    onDropNewEquipment(eqType, pt.x, pt.y);
+  };
+
+  const pipeColors: Record<PipeType, string> = {
+    gravity: "#0284C7",
+    pressure: "#184A38",
+    air: "#06B6D4",
+    drain: "#F59E0B",
+  };
+
+  const connectFromEq = model.equipments.find((e) => e.id === connectFromId);
+
+  return (
+    <div
+      className={`relative w-full h-full flex flex-col overflow-hidden select-none ${
+        fullBleed ? "bg-white cad-grid" : "bg-[#F3F7F5]"
+      }`}
+    >
+      {/* Minimal Floating Toolbar */}
+      {!readOnly && (
+        <div className="absolute top-3.5 left-4 z-20 flex items-center gap-1.5 ras-glass border border-[#DDE7E3] shadow-sm rounded-2xl p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setToolMode("select");
+              setConnectFromId(null);
+            }}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              toolMode === "select"
+                ? "bg-[#184A38] text-white shadow-xs"
+                : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+            }`}
+          >
+            <MousePointer className="w-3.5 h-3.5" />
+            Di chuyển
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setToolMode("connect");
+              setConnectFromId(null);
+            }}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              toolMode === "connect"
+                ? "bg-[#2EB89A] text-white shadow-xs"
+                : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+            }`}
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            Nối ống
+          </button>
+
+          {toolMode === "connect" && (
+            <div className="flex items-center gap-1 pl-1.5 pr-1 border-l border-[#E2EAE7]">
+              {(
+                [
+                  ["gravity", "Tự chảy"],
+                  ["pressure", "Có áp"],
+                  ["air", "Khí O₂"],
+                ] as [PipeType, string][]
+              ).map(([pt, label]) => (
+                <button
+                  key={pt}
+                  type="button"
+                  onClick={() => setNewPipeType(pt)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    newPipeType === pt
+                      ? "bg-[#EAF7F3] text-[#184A38]"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Drag-over Drop Banner */}
+      {isDragOver && !readOnly && (
+        <div className="pointer-events-none absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-[#184A38] text-white text-xs font-bold shadow-lg border border-[#2EB89A] ras-animate-in">
+          Thả thiết bị để đặt lên bảng vẽ 2D
+        </div>
+      )}
+
+      {/* Minimal Zoom Controls */}
+      <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1 ras-glass border border-[#DDE7E3] shadow-sm rounded-2xl px-2 py-1">
+        <button
+          type="button"
+          onClick={() =>
+            setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))
+          }
+          title="Thu nhỏ"
+          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+        >
+          <ZoomOut className="w-3.5 h-3.5" />
+        </button>
+        <span className="text-[11px] font-mono font-bold text-[#184A38] min-w-[42px] text-center ras-tabular">
+          {Math.round(zoom * 100)}%
+        </span>
+        <button
+          type="button"
+          onClick={() =>
+            setZoom((z) => Math.min(2.0, Number((z + 0.1).toFixed(2))))
+          }
+          title="Phóng to"
+          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+        >
+          <ZoomIn className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoom(1)}
+          title="Về tỷ lệ 100%"
+          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Draw.io-style Whiteboard Canvas Surface */}
+      <div
+        className={`flex-1 overflow-auto flex items-center justify-center ${
+          fullBleed ? "p-12" : "p-6"
+        }`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!readOnly) setIsDragOver(true);
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setIsDragOver(false);
+        }}
+        onDrop={handleDrop}
+      >
+        <div
+          className={`relative transition-all ${
+            fullBleed
+              ? `rounded-2xl bg-white/85 border-2 border-dashed ${
+                  isDragOver
+                    ? "border-[#2EB89A] ring-4 ring-[#2EB89A]/20 bg-[#EAF7F3]/20"
+                    : "border-[#B8CEC5] shadow-[0_8px_30px_-14px_rgba(24,74,56,0.14)]"
+                }`
+              : `rounded-3xl bg-white shadow-[0_6px_24px_-8px_rgba(24,74,56,0.1)] border ${
+                  isDragOver
+                    ? "border-[#2EB89A] ring-4 ring-[#2EB89A]/20"
+                    : "border-[#DDE7E3]"
+                }`
+          }`}
+          style={{
+            width: canvasWidthPx * zoom,
+            height: canvasHeightPx * zoom,
+          }}
+        >
+          {/* Floor boundary dimension label (Draw.io page tag) */}
+          <div className="pointer-events-none absolute -top-6 left-1 flex items-center gap-2 text-[11px] font-mono font-bold text-slate-400 ras-tabular">
+            <span>
+              Mặt bằng {model.floorWidthM}m × {model.floorLengthM}m (1 ô = 1m)
+            </span>
+          </div>
+
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${canvasWidthPx} ${canvasHeightPx}`}
+            className={`w-full h-full ${
+              fullBleed ? "rounded-2xl" : "cad-grid rounded-3xl"
+            }`}
+            onPointerMove={handlePointerMove}
+            onPointerUp={() => setDraggingId(null)}
+            onClick={() => {
+              if (toolMode === "select") onSelect(null);
+            }}
+          >
+            <defs>
+              <marker
+                id="arrow-flow"
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="4.5"
+                markerHeight="4.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#184A38" />
+              </marker>
+            </defs>
+
+            {/* Clean Pipes */}
+            {model.pipes.map((pipe) => {
+              const from = model.equipments.find((e) => e.id === pipe.fromId);
+              const to = model.equipments.find((e) => e.id === pipe.toId);
+              if (!from || !to) return null;
+
+              const x1 = from.x * PIXELS_PER_METER;
+              const y1 = from.y * PIXELS_PER_METER;
+              const x2 = to.x * PIXELS_PER_METER;
+              const y2 = to.y * PIXELS_PER_METER;
+              const midX = (x1 + x2) / 2;
+              const midY = (y1 + y2) / 2;
+              const color = pipeColors[pipe.type];
+
+              const hasGravityError =
+                pipe.type === "gravity" &&
+                from.elevation + from.waterLevel <
+                  to.elevation + to.waterLevel - 0.02;
+
+              return (
+                <g
+                  key={pipe.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!readOnly) onDeletePipe(pipe.id);
+                  }}
+                  className={readOnly ? "" : "cursor-pointer group"}
+                >
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke={hasGravityError ? "#EF4444" : color}
+                    strokeOpacity={0.14}
+                    strokeWidth={10}
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke={hasGravityError ? "#EF4444" : color}
+                    strokeWidth={2.5}
+                    strokeDasharray={pipe.type === "air" ? "4 4" : "none"}
+                    markerEnd="url(#arrow-flow)"
+                  />
+                  {/* Tiny subtle dot on midpoint (click to delete) */}
+                  <circle
+                    cx={midX}
+                    cy={midY}
+                    r={4.5}
+                    fill="#FFFFFF"
+                    stroke={hasGravityError ? "#EF4444" : color}
+                    strokeWidth={2}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Rubber-band line when connecting */}
+            {toolMode === "connect" && connectFromEq && cursorPos && (
+              <line
+                x1={connectFromEq.x * PIXELS_PER_METER}
+                y1={connectFromEq.y * PIXELS_PER_METER}
+                x2={cursorPos.x * PIXELS_PER_METER}
+                y2={cursorPos.y * PIXELS_PER_METER}
+                stroke="#2EB89A"
+                strokeWidth={2.2}
+                strokeDasharray="5 5"
+              />
+            )}
+
+            {/* Clean Equipment Shapes */}
+            {model.equipments.map((eq) => {
+              const cat = EQUIPMENT_CATALOG.find((c) => c.type === eq.type);
+              const accent = cat?.accentColor ?? "#0284C7";
+              const isSelected = selectedId === eq.id;
+              const isConnectSource = connectFromId === eq.id;
+              const hasBlocking = findings.some(
+                (f) => f.targetId === eq.id && f.severity === "blocking"
+              );
+
+              const cx = eq.x * PIXELS_PER_METER;
+              const cy = eq.y * PIXELS_PER_METER;
+              const wPx = eq.width * PIXELS_PER_METER;
+              const lPx = eq.length * PIXELS_PER_METER;
+              const isRound =
+                eq.type === "round_tank" ||
+                eq.type === "nursery_tank" ||
+                eq.type === "settling_basin" ||
+                eq.type === "pump_sump" ||
+                eq.type === "degassing_tower" ||
+                eq.type === "oxygen_cone";
+              const pillWidth = Math.max(88, eq.name.length * 6.8 + 22);
+
+              return (
+                <g
+                  key={eq.id}
+                  transform={`translate(${cx}, ${cy})`}
+                  onPointerDown={(e) => handlePointerDownEquipment(e, eq)}
+                  className="cursor-pointer"
+                >
+                  {(isSelected || isConnectSource || hasBlocking) &&
+                    (isRound ? (
+                      <circle
+                        r={wPx / 2 + 6}
+                        fill="none"
+                        stroke={hasBlocking ? "#EF4444" : "#184A38"}
+                        strokeWidth={2.5}
+                      />
+                    ) : (
+                      <rect
+                        x={-wPx / 2 - 5}
+                        y={-lPx / 2 - 5}
+                        width={wPx + 10}
+                        height={lPx + 10}
+                        rx={16}
+                        fill="none"
+                        stroke={hasBlocking ? "#EF4444" : "#184A38"}
+                        strokeWidth={2.5}
+                      />
+                    ))}
+
+                  {isRound ? (
+                    <>
+                      <circle
+                        r={wPx / 2}
+                        fill={accent}
+                        fillOpacity={0.14}
+                        stroke={accent}
+                        strokeWidth={2.2}
+                      />
+                      <circle
+                        r={Math.max(6, (wPx / 2) * 0.65)}
+                        fill={accent}
+                        fillOpacity={0.12}
+                      />
+                    </>
+                  ) : (
+                    <rect
+                      x={-wPx / 2}
+                      y={-lPx / 2}
+                      width={wPx}
+                      height={lPx}
+                      rx={12}
+                      fill={accent}
+                      fillOpacity={0.15}
+                      stroke={accent}
+                      strokeWidth={2.2}
+                    />
+                  )}
+
+                  {/* Adaptive Clean Pill Label */}
+                  <rect
+                    x={-pillWidth / 2}
+                    y={-12}
+                    width={pillWidth}
+                    height={24}
+                    rx={12}
+                    fill={isSelected ? "#184A38" : "#FFFFFF"}
+                    fillOpacity={0.96}
+                    stroke={
+                      hasBlocking
+                        ? "#EF4444"
+                        : isSelected
+                          ? "#2EB89A"
+                          : "#D4E0DC"
+                    }
+                    strokeWidth={1.2}
+                  />
+                  <text
+                    x={0}
+                    y={3.8}
+                    textAnchor="middle"
+                    fontSize={10.5}
+                    fontWeight={700}
+                    fill={isSelected ? "#FFFFFF" : "#0F1E18"}
+                  >
+                    {eq.name}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+}

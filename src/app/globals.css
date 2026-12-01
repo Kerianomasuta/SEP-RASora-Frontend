@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --surface-canvas: #f3f7f5;
+  --surface-card: #ffffff;
+  --surface-subtle: #f7faf9;
+  --brand-primary: #184a38;
+  --brand-primary-hover: #12382b;
+  --brand-mint: #2eb89a;
+  --brand-mint-soft: #eaf7f3;
+  --border-subtle: #e2eae7;
+  --border-strong: #cddbd5;
+  --text-primary: #0f1e18;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input,
+  select,
+  textarea {
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--brand-mint);
+    box-shadow: 0 0 0 3px rgba(46, 184, 154, 0.16);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--brand-mint);
+    outline-offset: 2px;
+  }
+}
+
+/* Elevated soft RASora surface */
+.ras-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 12px -3px rgba(24, 74, 56, 0.05), 0 1px 3px -1px rgba(15, 30, 24, 0.03);
+}
+
+.ras-card-hover {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.ras-card-hover:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 26px -10px rgba(24, 74, 56, 0.12), 0 2px 6px -2px rgba(15, 30, 24, 0.04);
+}
+
+.ras-glass {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ras-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth panel reveal animation */
+@keyframes rasFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ras-animate-in {
+  animation: rasFadeSlide 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Precision CAD dot grid background */
+.cad-grid {
+  background-color: #fafcfb;
+  background-image:
+    radial-gradient(#cbd8d3 1.1px, transparent 1.1px),
+    linear-gradient(to right, rgba(24, 74, 56, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 74, 56, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px, 100px 100px, 100px 100px;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd8d3;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94aea4;
+}
