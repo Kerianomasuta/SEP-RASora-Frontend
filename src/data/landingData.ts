@@ -1,19 +1,3 @@
-export interface HeroVideoConfig {
-  /**
-   * Để thay bằng clip quay thực tế của riêng bạn:
-   * 1) Đặt file vào public/videos/ras-intro.mp4 (tùy chọn thêm .webm)
-   * 2) Điền mp4Src: "/videos/ras-intro.mp4"
-   * Mặc định đang dùng clip hệ thống RAS thực tế qua YouTube (bFZ58uTJCto)
-   * kết hợp ảnh nền thực tế /images/ras-hero-poster.jpg.
-   */
-  mp4Src: string;
-  webmSrc: string;
-  posterSrc: string;
-  youtubeId: string;
-  systemName: string;
-  shortTagline: string;
-}
-
 export type RasStageId =
   | "fish_tank"
   | "mechanical_filter"
@@ -64,13 +48,15 @@ export interface TankScalePreset {
 
 export const ELECTRICITY_RATE_VND = 2450;
 
-export const HERO_VIDEO_CONFIG: HeroVideoConfig = {
-  mp4Src: "",
-  webmSrc: "",
-  posterSrc: "/images/ras-hero-poster.jpg",
-  youtubeId: "bFZ58uTJCto",
+export const HERO_VIDEO_CONFIG = {
+  mp4Src: "/videos/ras-intro.mp4",
+  posterSrc: "/videos/ras-intro.jpg",
   systemName: "Hệ thống lọc nước RAS",
-  shortTagline: "Nuôi trồng thủy sản tuần hoàn khép kín — RASora",
+  shortTagline: "Theo dòng nước từ đáy bể cá, qua từng thiết bị xử lý rồi trở về bể nuôi.",
+  references: [
+    { name: "UC Davis Aquaculture", url: "https://www.youtube.com/watch?v=B56-fHaXoKY" },
+    { name: "MAT-KULING", url: "https://www.youtube.com/watch?v=jCJ7y8O7LyA" },
+  ],
 };
 
 /** Các hạn chế phổ biến của mô hình nuôi ao/hệ thống lọc thường chưa khắc phục được */
