@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import RasoraLogo from "@/components/RasoraLogo";
+import RasoraLogo from "@/components/common/RasoraLogo";
 import { PLATFORM_WORKFLOW_STEPS } from "@/data/landingData";
 
 export default function PlatformBridgeFooter() {

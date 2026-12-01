@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { AuthProvider, UserRole, UserSession } from "@/types/ras";
-import RasoraLogo from "./RasoraLogo";
+import RasoraLogo from "@/components/common/RasoraLogo";
 import {
   Mail,
   Lock,
