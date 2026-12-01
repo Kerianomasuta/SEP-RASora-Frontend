@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { AuthProvider, UserRole, UserSession } from "@/types/ras";
 import RasoraLogo from "./RasoraLogo";
 import {
@@ -8,6 +9,7 @@ import {
   Lock,
   Eye,
   EyeOff,
+  ArrowLeft,
   ArrowRight,
   Sparkles,
   ShieldCheck,
@@ -153,7 +155,16 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
         {/* RIGHT FORM PANEL */}
         <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center bg-white">
           <div className="max-w-md mx-auto w-full space-y-5">
-            <RasoraLogo size="sm" />
+            <div className="flex items-center justify-between gap-2">
+              <RasoraLogo size="sm" />
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#184A38] hover:underline"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Trang giới thiệu RAS
+              </Link>
+            </div>
 
             <div>
               <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">

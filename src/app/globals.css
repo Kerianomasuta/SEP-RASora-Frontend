@@ -6,21 +6,27 @@
 }
 
 :root {
-  --surface-canvas: #f3f7f5;
+  --surface-canvas: #f4f8f6;
   --surface-card: #ffffff;
   --surface-subtle: #f7faf9;
-  --brand-primary: #184a38;
-  --brand-primary-hover: #12382b;
-  --brand-mint: #2eb89a;
-  --brand-mint-soft: #eaf7f3;
-  --border-subtle: #e2eae7;
-  --border-strong: #cddbd5;
+  --estuary-deep: #0c2a21;
+  --brand-primary: #164a3b;
+  --brand-primary-hover: #10372c;
+  --brand-mint: #28947c;
+  --brand-mint-soft: #e8f6f2;
+  --oxygen-azure: #2e86c1;
+  --border-subtle: #dce7e3;
+  --border-strong: #c4d7d0;
   --text-primary: #0f1e18;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-secondary: #435750;
+  --text-muted: #5d726a;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   html,
   body {
     background-color: var(--surface-canvas);
@@ -44,9 +50,20 @@
     box-shadow: 0 0 0 3px rgba(46, 184, 154, 0.16);
   }
 
-  button:focus-visible {
+  button:focus-visible,
+  a:focus-visible {
     outline: 2px solid var(--brand-mint);
     outline-offset: 2px;
+  }
+}
+
+/* Smooth scroll & reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ras-animate-in {
+    animation: none !important;
   }
 }
 

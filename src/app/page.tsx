@@ -1,6 +1,5 @@
-import RasoraApp from "@/components/RasoraApp";
+import RasLandingPage from "@/components/landing/RasLandingPage";
 
 export default function HomePage() {
-  return <RasoraApp />;
+  return <RasLandingPage />;
 }
-

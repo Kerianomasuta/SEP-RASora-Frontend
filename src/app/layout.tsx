@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RASora – Nền tảng Thiết kế 2D/3D, Mô phỏng & Kiểm định AI Hệ thống RAS",
+  title: "RASora – Hệ thống Lọc Nước Tuần Hoàn RAS & Nền tảng Thiết kế 2D/3D",
   description:
-    "Đồ án tốt nghiệp SP27: Nền tảng thiết kế, mô phỏng thủy lực và kiểm định chất lượng bằng AI cho hệ thống nuôi trồng thủy sản tuần hoàn (RAS).",
+    "Khám phá cấu tạo 6 công đoạn hệ thống lọc nước tuần hoàn RAS cho nuôi trồng thủy sản nước ngọt, tiêu chí giá thành theo quy mô bể 10–90m³ và nền tảng thiết kế mô phỏng AI RASora.",
 };
 
 export default function RootLayout({
