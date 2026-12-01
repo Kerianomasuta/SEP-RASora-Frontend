@@ -6,12 +6,14 @@ interface RasoraLogoProps {
   size?: "sm" | "md" | "lg";
   showSubtitle?: boolean;
   showDot?: boolean;
+  onDark?: boolean;
 }
 
 export default function RasoraLogo({
   size = "md",
   showSubtitle = false,
   showDot = true,
+  onDark = false,
 }: RasoraLogoProps) {
   const iconSize = size === "sm" ? 32 : size === "lg" ? 48 : 38;
   const textClass =
@@ -94,7 +96,7 @@ export default function RasoraLogo({
 
       <div className="leading-none">
         <div className={`font-extrabold tracking-tight ${textClass}`}>
-          <span className="text-[#18392B]">RAS</span>
+          <span className={onDark ? "text-white" : "text-[#18392B]"}>RAS</span>
           <span className="bg-gradient-to-r from-[#2E9E8F] to-[#3898EC] bg-clip-text text-transparent">
             ora
           </span>

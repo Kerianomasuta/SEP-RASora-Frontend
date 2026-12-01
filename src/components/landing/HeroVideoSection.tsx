@@ -4,21 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Expand, ExternalLink, Pause, Play, X } from "lucide-react";
 import { HERO_VIDEO_CONFIG as film } from "@/data/landingData";
 
-export default function HeroVideoSection() {
-  const preview = useRef<HTMLVideoElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+function useSceneCaption(active: boolean) {
   const captions = useRef<HTMLTrackElement>(null);
   const [caption, setCaption] = useState("");
-  const [open, setOpen] = useState(false);
-  const [inView, setInView] = useState(false);
-  const [previewEnabled, setPreviewEnabled] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [previewFailed, setPreviewFailed] = useState(false);
-  const [filmFailed, setFilmFailed] = useState(false);
 
   useEffect(() => {
     const track = captions.current?.track;
-    if (!open || !track) return;
+    if (!active || !track) return;
     track.mode = "hidden";
     const update = () => {
       const cue = track.activeCues?.[0] as VTTCue | undefined;
@@ -27,23 +19,41 @@ export default function HeroVideoSection() {
     update();
     track.addEventListener("cuechange", update);
     return () => track.removeEventListener("cuechange", update);
-  }, [open]);
+  }, [active]);
+
+  return { captions, caption };
+}
+
+export default function HeroVideoSection() {
+  const preview = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [previewEnabled, setPreviewEnabled] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [filmFailed, setFilmFailed] = useState(false);
+  const { captions, caption } = useSceneCaption(open);
+  const scene = useSceneCaption(true);
 
   useEffect(() => {
-    const video = preview.current;
-    if (!video) return;
+    const frame = frameRef.current;
+    if (!frame) return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updatePreference = () => setPreviewEnabled(!preference.matches);
     updatePreference();
     preference.addEventListener("change", updatePreference);
 
-    let intersects = false;
+    const bounds = frame.getBoundingClientRect();
+    let intersects = bounds.bottom > 0 && bounds.top < window.innerHeight;
     const updateVisibility = () => setInView(intersects && !document.hidden);
+    updateVisibility();
     const observer = new IntersectionObserver(([entry]) => {
       intersects = entry.isIntersecting;
       updateVisibility();
     });
-    observer.observe(video);
+    observer.observe(frame);
     document.addEventListener("visibilitychange", updateVisibility);
     return () => {
       observer.disconnect();
@@ -77,15 +87,21 @@ export default function HeroVideoSection() {
   return (
     <section
       aria-labelledby="ras-film-heading"
-      className="bg-[#F4F8F6] px-4 pb-10 pt-5 sm:px-6 sm:pb-12 sm:pt-7 lg:px-8"
+      className="pb-10 sm:pb-12"
     >
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-[#102e28] shadow-[0_24px_60px_-28px_rgba(12,42,33,0.4)]">
-        <div className="relative aspect-video overflow-hidden sm:aspect-[1.95] lg:aspect-[2.17]">
+      <div className="relative overflow-hidden rounded-b-2xl bg-[#102e28] shadow-[0_24px_60px_-28px_rgba(12,42,33,0.4)]">
+        <div
+          id="ras-video-frame"
+          ref={frameRef}
+          className="relative h-[clamp(22rem,78vw,30rem)] overflow-hidden sm:h-auto sm:min-h-96 sm:aspect-[1.95] lg:aspect-[2.17]"
+        >
+          {/* Crop the baked-in titles and display the same cues below the fixed navbar. */}
           <video
             ref={preview}
             src={film.mp4Src}
             poster={film.posterSrc}
-            preload="none"
+            preload="auto"
+            autoPlay={previewEnabled && inView && !open && !previewFailed}
             muted
             loop
             playsInline
@@ -93,14 +109,27 @@ export default function HeroVideoSection() {
             onPlaying={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onError={() => setPreviewFailed(true)}
-            className="h-full w-full object-cover object-top"
-          />
+            className="absolute inset-x-0 bottom-0 h-[146%] w-full object-cover object-bottom"
+          >
+            <track
+              ref={scene.captions}
+              kind="metadata"
+              src="/videos/ras-intro.vi.vtt"
+              srcLang="vi"
+              default
+            />
+          </video>
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-[#061619]/95 via-[#061619]/80 to-transparent px-4 pt-20 pb-12 text-white sm:px-8 lg:px-11">
+            <div className="max-w-4xl whitespace-pre-line pr-12 text-sm leading-relaxed first-line:text-xl first-line:font-bold sm:text-lg sm:first-line:text-3xl">
+              {scene.caption}
+            </div>
+          </div>
           {!previewFailed && (
             <button
               type="button"
               onClick={togglePreview}
               aria-label={playing ? "Tạm dừng video nền" : "Phát video nền"}
-              className="absolute right-3 top-3 grid size-11 cursor-pointer place-items-center rounded-full border border-white/40 bg-[#102e28]/80 text-white hover:bg-[#102e28] focus-visible:outline-2 focus-visible:outline-white sm:right-5 sm:top-5"
+              className="absolute right-3 top-20 grid size-11 cursor-pointer place-items-center rounded-full border border-white/40 bg-[#102e28]/80 text-white hover:bg-[#102e28] focus-visible:outline-2 focus-visible:outline-white sm:right-5"
             >
               {playing ? <Pause size={17} /> : <Play size={17} />}
             </button>

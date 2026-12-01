@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import RasoraLogo from "@/components/common/RasoraLogo";
 import { Menu, X } from "lucide-react";
@@ -14,37 +14,53 @@ const NAV_ITEMS = [
 
 export default function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [overVideo, setOverVideo] = useState(true);
+
+  useEffect(() => {
+    const frame = document.getElementById("ras-video-frame");
+    if (!frame) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setOverVideo(entry.isIntersecting);
+    }, { rootMargin: "-64px 0px 0px" });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#DCE7E3] bg-[#F4F8F6]/90 backdrop-blur-md">
+    <header className={`fixed inset-x-0 top-0 z-40 border-b transition-colors duration-200 motion-reduce:transition-none ${
+      overVideo
+        ? "border-transparent bg-transparent bg-linear-to-b from-black/65 to-transparent text-white"
+        : "border-[#DCE7E3] bg-white text-[#164A3B]"
+    }`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           className="inline-flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#28947C]"
           aria-label="Trang chủ RASora"
         >
-          <RasoraLogo size="md" />
+          <RasoraLogo size="md" onDark={overVideo} />
         </Link>
 
         <nav
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-7 lg:flex"
           aria-label="Điều hướng chính"
         >
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-[#2E463E] transition-colors duration-200 hover:text-[#164A3B]"
+              className="text-sm font-medium hover:underline hover:underline-offset-4"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <Link
             href="/app"
-            className="rounded-lg px-3.5 py-2 text-sm font-semibold text-[#164A3B] transition-colors duration-200 hover:bg-[#E8F6F2]"
+            className="rounded-lg px-3.5 py-2 text-sm font-semibold hover:underline hover:underline-offset-4"
           >
             Đăng nhập
           </Link>
@@ -61,7 +77,7 @@ export default function LandingNavbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label={mobileOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
           aria-expanded={mobileOpen}
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#DCE7E3] bg-white text-[#0F1E18] transition-colors duration-200 hover:bg-[#E8F6F2] md:hidden"
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-current/40 lg:hidden"
         >
           {mobileOpen ? (
             <X className="h-5 w-5" />
@@ -72,7 +88,7 @@ export default function LandingNavbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-[#DCE7E3] bg-white px-4 py-4 md:hidden">
+        <div className="border-t border-[#DCE7E3] bg-white px-4 py-4 lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Điều hướng di động">
             {NAV_ITEMS.map((item) => (
               <a
