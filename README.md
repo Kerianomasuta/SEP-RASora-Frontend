@@ -24,3 +24,4 @@
 - `docs/PROJECT_SPEC.md` – Đặc tả tổng hợp (Tác nhân, Mainflow, Mô-đun kỹ thuật, AI Design Verifier, Kho & Đơn hàng).
 - `docs/DOMAIN_GLOSSARY.md` – Thuật ngữ chuyên ngành RAS & mô hình thực thể (Entities) chuẩn bị cho mock data.
 
+quy gay
