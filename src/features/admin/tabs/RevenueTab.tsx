@@ -76,11 +76,11 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               1. Tổng giao dịch (GMV)
             </span>
-            <span className="w-8 h-8 rounded-xl bg-[#EAF7F3] text-[#184A38] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-aqua-100 text-aqua-700 flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl font-mono font-extrabold text-[#184A38] ras-tabular py-1">
+          <div className="text-xl font-mono font-extrabold text-aqua-700 ras-tabular py-1">
             {formatVnd(totalPlatformGmv)}
           </div>
           <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
@@ -93,11 +93,11 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               2. Cọc & Tất toán Bản vẽ
             </span>
-            <span className="w-8 h-8 rounded-xl bg-[#EAF7F3] text-[#184A38] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-aqua-100 text-aqua-700 flex items-center justify-center shrink-0">
               <Receipt className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl font-mono font-extrabold text-[#0F1E18] ras-tabular py-1">
+          <div className="text-xl font-mono font-extrabold text-aqua-950 ras-tabular py-1">
             {formatVnd(totalDepositRevenue + totalDesignBalanceRevenue)}
           </div>
           <div className="text-[11px] text-slate-500 ras-tabular">
@@ -111,11 +111,11 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               3. Bán Thiết bị (3 Shop)
             </span>
-            <span className="w-8 h-8 rounded-xl bg-[#EAF7F3] text-[#184A38] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-aqua-100 text-aqua-700 flex items-center justify-center shrink-0">
               <Store className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl font-mono font-extrabold text-[#0F1E18] ras-tabular py-1">
+          <div className="text-xl font-mono font-extrabold text-aqua-950 ras-tabular py-1">
             {formatVnd(totalComponentsRevenue)}
           </div>
           <div className="text-[11px] text-slate-500">
@@ -128,11 +128,11 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               4. Hoa hồng Sàn (10%)
             </span>
-            <span className="w-8 h-8 rounded-xl bg-[#EAF7F3] text-[#2EB89A] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-aqua-100 text-aqua-600 flex items-center justify-center shrink-0">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl font-mono font-extrabold text-[#2EB89A] ras-tabular py-1">
+          <div className="text-xl font-mono font-extrabold text-aqua-600 ras-tabular py-1">
             {formatVnd(platformFeeRevenue)}
           </div>
           <div className="text-[11px] text-slate-500">
@@ -144,7 +144,7 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
       <div className="ras-card rounded-3xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-extrabold text-[#0F1E18]">
+            <h2 className="text-base font-extrabold text-aqua-950">
               Sổ cái Giao dịch PayOS ({filteredTransactions.length}/
               {allTransactions.length} giao dịch)
             </h2>
@@ -154,7 +154,7 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F3F7F5] rounded-2xl border border-[#E2EAE7]">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-aqua-50 rounded-2xl border border-aqua-line">
             {(
               [
                 ["all", `Tất cả (${allTransactions.length})`, "bg-slate-400"],
@@ -181,13 +181,13 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
                 onClick={() => setTxStatusFilter(st)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition cursor-pointer text-xs ${
                   txStatusFilter === st
-                    ? "bg-[#184A38] text-white shadow-xs"
-                    : "text-slate-600 hover:text-[#184A38] hover:bg-white/70"
+                    ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                    : "text-slate-600 hover:text-aqua-700 hover:bg-white/70"
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    txStatusFilter === st ? "bg-[#4CC3B5]" : dotClass
+                    txStatusFilter === st ? "bg-aqua-800" : dotClass
                   }`}
                 />
                 {label}
@@ -204,23 +204,23 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
                 key={tx.id}
                 className={`rounded-2xl border overflow-hidden transition ${
                   isOpen
-                    ? "bg-white border-[#2EB89A]/50 shadow-sm"
-                    : "bg-[#F7FAF9] border-[#E2EAE7] hover:border-[#CDDBD5]"
+                    ? "bg-white border-aqua-600/50 shadow-sm"
+                    : "bg-aqua-50 border-aqua-line hover:border-aqua-200"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setExpandedTxId(isOpen ? null : tx.id)}
-                  className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-[#EAF7F3]/40 transition cursor-pointer"
+                  className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-aqua-100/40 transition cursor-pointer"
                 >
                   <div className="col-span-4 sm:col-span-3 flex items-center gap-2 min-w-0">
-                    <Receipt className="w-4 h-4 text-[#184A38] shrink-0" />
-                    <span className="font-mono font-extrabold text-[#184A38] truncate ras-tabular">
+                    <Receipt className="w-4 h-4 text-aqua-700 shrink-0" />
+                    <span className="font-mono font-extrabold text-aqua-700 truncate ras-tabular">
                       {tx.id}
                     </span>
                   </div>
                   <div className="col-span-4 sm:col-span-4 truncate">
-                    <span className="font-bold text-[#0F1E18]">{tx.type}</span>
+                    <span className="font-bold text-aqua-950">{tx.type}</span>
                     <span className="text-slate-500 hidden md:inline">
                       {" "}
                       • {tx.payer}
@@ -252,11 +252,11 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
                   </div>
 
                   <div className="col-span-4 sm:col-span-3 flex items-center justify-end gap-2.5">
-                    <span className="font-mono font-extrabold text-sm text-[#184A38] ras-tabular">
+                    <span className="font-mono font-extrabold text-sm text-aqua-700 ras-tabular">
                       +{formatVnd(tx.amount)}
                     </span>
                     {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-[#184A38] shrink-0" />
+                      <ChevronUp className="w-4 h-4 text-aqua-700 shrink-0" />
                     ) : (
                       <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                     )}
@@ -264,10 +264,10 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 pb-4 pt-3.5 bg-white border-t border-[#E2EAE7] border-l-4 border-l-[#184A38] space-y-1.5 text-slate-600 ras-animate-in">
+                  <div className="px-5 pb-4 pt-3.5 bg-white border-t border-aqua-line border-l-4 border-l-[#184A38] space-y-1.5 text-slate-600 ras-animate-in">
                     <div>
                       <strong>Mã tham chiếu:</strong>{" "}
-                      <span className="font-mono font-bold text-[#184A38]">
+                      <span className="font-mono font-bold text-aqua-700">
                         {tx.refCode}
                       </span>{" "}
                       • <strong>Thời gian:</strong> {tx.time}

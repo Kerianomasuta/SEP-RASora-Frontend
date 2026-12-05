@@ -27,7 +27,8 @@ interface FlowParticle {
 function createLabelSprite(
   title: string,
   isSelected: boolean,
-  hasBlocking: boolean
+  hasBlocking: boolean,
+  palette: { accent: string; ink: string }
 ): THREE.Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = 420;
@@ -41,12 +42,12 @@ function createLabelSprite(
     const bgFill = hasBlocking
       ? "rgba(220, 38, 38, 0.95)"
       : isSelected
-        ? "rgba(24, 74, 56, 0.96)"
+        ? palette.accent
         : "rgba(255, 255, 255, 0.95)";
     const borderStroke = hasBlocking
       ? "#FCA5A5"
       : isSelected
-        ? "#2EB89A"
+        ? palette.ink
         : "#CBD5E1";
 
     ctx.fillStyle = bgFill;
@@ -77,7 +78,7 @@ function createLabelSprite(
     ctx.font = "800 34px Inter, Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = isSelected || hasBlocking ? "#FFFFFF" : "#0F172A";
+    ctx.fillStyle = hasBlocking ? "#FFFFFF" : palette.ink;
     ctx.fillText(title, canvas.width / 2, canvas.height / 2);
   }
 
@@ -130,12 +131,17 @@ export default function Viewport3D({
     const container = containerRef.current;
     if (!container) return;
 
+    const theme = getComputedStyle(container);
+    const palette = {
+      accent: theme.getPropertyValue("--color-aqua-300").trim(),
+      ink: theme.getPropertyValue("--color-aqua-950").trim(),
+    };
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 500;
 
     // 1. Crisp Pure White Whiteboard / Studio Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(fullBleed ? "#FFFFFF" : "#F9FBFA");
+    scene.background = new THREE.Color(fullBleed ? "#FFFFFF" : theme.getPropertyValue("--color-aqua-50").trim());
 
     // 2. Camera (preserve user angle across equipment edits)
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 200);
@@ -380,7 +386,8 @@ export default function Viewport3D({
         const tagSprite = createLabelSprite(
           `${index + 1}. ${eq.name}`,
           isSelected,
-          hasBlocking
+          hasBlocking,
+          palette
         );
         tagSprite.position.set(0, baseY + eq.height + 0.45, 0);
         tagSprite.userData = { equipmentId: eq.id };
@@ -398,7 +405,7 @@ export default function Viewport3D({
         );
         ringGeo.rotateX(-Math.PI / 2);
         const ringMat = new THREE.MeshBasicMaterial({
-          color: hasBlocking ? "#DC2626" : "#184A38",
+          color: hasBlocking ? "#DC2626" : palette.ink,
           side: THREE.DoubleSide,
         });
         const ring = new THREE.Mesh(ringGeo, ringMat);
@@ -546,6 +553,8 @@ export default function Viewport3D({
       const h = container.clientHeight;
       if (w === 0 || h === 0) return;
       camera.aspect = w / h;
+      // Keep the floor in frame when the editor narrows or enters split view.
+      if (onMoveEquipmentRef.current) camera.zoom = Math.min(1, camera.aspect / 1.4);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     });
@@ -656,9 +665,9 @@ export default function Viewport3D({
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden select-none transition-all ${
-        fullBleed ? "bg-white" : "bg-[#F7FAF9]"
-      } ${isDragOver ? "ring-4 ring-inset ring-[#2EB89A]/50" : ""}`}
+      className={`designer-viewport relative w-full h-full overflow-hidden select-none transition-all ${
+        fullBleed ? "bg-white" : "bg-aqua-50"
+      } ${isDragOver ? "ring-4 ring-inset ring-aqua-600/50" : ""}`}
       onDragOver={(e) => {
         if (!onDropNewEquipment) return;
         e.preventDefault();
@@ -671,20 +680,20 @@ export default function Viewport3D({
     >
       {/* Drag-over Drop Banner */}
       {isDragOver && onDropNewEquipment && (
-        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-[#184A38] text-white text-xs font-bold shadow-lg border border-[#2EB89A] ras-animate-in">
+        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-aqua-300 text-aqua-950 text-xs font-bold shadow-lg border border-aqua-600 ras-animate-in">
           Thả thiết bị để đặt xuống mặt sàn 3D
         </div>
       )}
 
       {/* Top Sub-Header inside Viewport */}
-      <div className="absolute top-3.5 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="ras-glass border border-[#DDE7E3] rounded-2xl px-3.5 py-2 shadow-xs leading-tight">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#11241D]">
-            <span className="w-2 h-2 rounded-full bg-[#2EB89A] animate-pulse" />
-            LIVE 3D (Nước Ngọt)
+      <div className="viewport-camera absolute top-3.5 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="ras-glass border border-aqua-line rounded-2xl px-3.5 py-2 shadow-xs leading-tight">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-aqua-950">
+            <span className="w-2 h-2 rounded-full bg-aqua-600" />
+            {onMoveEquipment ? "Mặt bằng nước ngọt" : "LIVE 3D (Nước Ngọt)"}
           </div>
           <div className="text-[11px] text-slate-500 font-medium mt-0.5">
-            WebGL · 1 ô = 1 m ·{" "}
+            {onMoveEquipment ? "" : "WebGL · "}1 ô = 1 m ·{" "}
             {interactionMode === "move"
               ? "Đang bật kéo thả thiết bị trên sàn"
               : showLabels
@@ -694,13 +703,14 @@ export default function Viewport3D({
         </div>
 
         {/* Camera Segmented Pill: Phối cảnh | Từ trên | Mặt đứng | Home */}
-        <div className="flex items-center gap-1 ras-glass border border-[#DDE7E3] rounded-2xl p-1 shadow-sm pointer-events-auto">
+        <div className="flex items-center gap-1 ras-glass border border-aqua-line rounded-2xl p-1 shadow-sm pointer-events-auto">
           <button
             type="button"
             onClick={() => setCameraPreset("iso")}
+            aria-pressed={activeCam === "iso"}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeCam === "iso"
-                ? "bg-[#EAF7F3] text-[#184A38] shadow-2xs"
+                ? "bg-aqua-100 text-aqua-700 shadow-2xs"
                 : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
@@ -709,9 +719,10 @@ export default function Viewport3D({
           <button
             type="button"
             onClick={() => setCameraPreset("top")}
+            aria-pressed={activeCam === "top"}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeCam === "top"
-                ? "bg-[#EAF7F3] text-[#184A38] shadow-2xs"
+                ? "bg-aqua-100 text-aqua-700 shadow-2xs"
                 : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
@@ -720,9 +731,10 @@ export default function Viewport3D({
           <button
             type="button"
             onClick={() => setCameraPreset("front")}
+            aria-pressed={activeCam === "front"}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeCam === "front"
-                ? "bg-[#EAF7F3] text-[#184A38] shadow-2xs"
+                ? "bg-aqua-100 text-aqua-700 shadow-2xs"
                 : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
@@ -732,7 +744,7 @@ export default function Viewport3D({
             type="button"
             onClick={() => setCameraPreset("iso")}
             title="Về góc chuẩn"
-            className="p-1.5 rounded-xl text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 transition cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 transition cursor-pointer"
           >
             <Home className="w-3.5 h-3.5" />
           </button>
@@ -750,7 +762,7 @@ export default function Viewport3D({
       />
 
       {/* Bottom Floating Control Pill */}
-      <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 ras-glass border border-[#DDE7E3] rounded-2xl p-1.5 shadow-md">
+      <div className="viewport-actions absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 ras-glass border border-aqua-line rounded-2xl p-1.5 shadow-md">
         {onMoveEquipment ? (
           <>
             <button
@@ -758,7 +770,7 @@ export default function Viewport3D({
               onClick={() => setInteractionMode("orbit")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 interactionMode === "orbit"
-                  ? "bg-[#EAF7F3] text-[#184A38]"
+                  ? "bg-aqua-100 text-aqua-700"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -770,8 +782,8 @@ export default function Viewport3D({
               onClick={() => setInteractionMode("move")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 interactionMode === "move"
-                  ? "bg-[#2EB89A] text-white shadow-xs"
-                  : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
               }`}
             >
               <Move className="w-3.5 h-3.5" />
@@ -780,18 +792,19 @@ export default function Viewport3D({
           </>
         ) : (
           <span className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-slate-600">
-            <Move className="w-3.5 h-3.5 text-[#184A38]" />
+            <Move className="w-3.5 h-3.5 text-aqua-700" />
             Xoay / Di chuyển
           </span>
         )}
-        <div className="w-px h-4 bg-[#E2EAE7]" />
+        <div className="w-px h-4 bg-aqua-line" />
         <button
           type="button"
           onClick={() => setShowLabels((v) => !v)}
+          aria-pressed={showLabels}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
             showLabels
-              ? "bg-[#184A38] text-white shadow-xs"
-              : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+              ? "bg-aqua-300 text-aqua-950 shadow-xs"
+              : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
           }`}
         >
           Nhãn tên
@@ -799,10 +812,11 @@ export default function Viewport3D({
         <button
           type="button"
           onClick={() => setShowWater((v) => !v)}
+          aria-pressed={showWater}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
             showWater
-              ? "bg-[#184A38] text-white shadow-xs"
-              : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+              ? "bg-aqua-300 text-aqua-950 shadow-xs"
+              : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
           }`}
         >
           Nước
@@ -810,19 +824,20 @@ export default function Viewport3D({
         <button
           type="button"
           onClick={() => setShowFlow((v) => !v)}
+          aria-pressed={showFlow}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
             showFlow
-              ? "bg-[#184A38] text-white shadow-xs"
-              : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+              ? "bg-aqua-300 text-aqua-950 shadow-xs"
+              : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
           }`}
         >
           Dòng chảy
         </button>
-        <div className="w-px h-4 bg-[#E2EAE7]" />
+        <div className="w-px h-4 bg-aqua-line" />
         <button
           type="button"
           onClick={handleExportPng}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#184A38] hover:bg-[#EAF7F3] transition cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-aqua-700 hover:bg-aqua-100 transition cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           Ảnh
