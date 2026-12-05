@@ -19,30 +19,29 @@ export default function FarmConfigTab({
   onBackToDesign,
 }: FarmConfigTabProps) {
   return (
-    <div className="flex-1 overflow-y-auto ras-card rounded-3xl p-6 space-y-5 text-xs">
-      <div className="flex items-center justify-between">
+    <div className="m-2 min-h-0 flex-1 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-white p-4 md:mx-[18px] md:my-3.5 md:p-5 space-y-5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-extrabold text-[#11241D]">
-            Cấu hình Nuôi Cá Nước Ngọt & Thông số Mặt bằng ({activeModel.name})
+          <h2 className="text-lg font-bold tracking-tight text-aqua-950">
+            Cấu hình nuôi & mặt bằng
           </h2>
           <p className="text-slate-500">
-            Mọi thay đổi ở đây sẽ tự động tính toán lại tải lượng sinh học (TAN,
-            NO₂, NO₃), nhu cầu Oxy và kiểm định AI
+            {activeModel.name} · Các chỉ số hệ thống được tính lại khi chỉnh sửa.
           </p>
         </div>
         <button
           type="button"
           onClick={onBackToDesign}
-          className="px-4 py-2 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold transition cursor-pointer"
+          className="px-4 py-2 rounded-md bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold transition cursor-pointer"
         >
-          Lưu & Quay lại Bản vẽ 2D/3D →
+          Trở về bản vẽ
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="p-5 rounded-3xl bg-[#F8FAF9] border border-[#E5ECE9] space-y-3.5">
-          <div className="font-extrabold text-sm text-[#184A38] flex items-center gap-1.5">
-            <Layers className="w-4 h-4" /> 1. Thông tin & Kích thước Mặt bằng
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="p-4 rounded-lg bg-aqua-50 border border-aqua-line space-y-3.5">
+          <div className="font-extrabold text-sm text-aqua-700 flex items-center gap-1.5">
+            <Layers className="w-4 h-4" /> Thông tin & Kích thước Mặt bằng
           </div>
           <div>
             <label className="block font-bold text-slate-600 mb-1.5">
@@ -54,7 +53,7 @@ export default function FarmConfigTab({
               onChange={(e) =>
                 onUpdateModel((m) => ({ ...m, name: e.target.value }))
               }
-              className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-bold"
+              className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-bold"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -73,7 +72,7 @@ export default function FarmConfigTab({
                     floorWidthM: Number(e.target.value),
                   }))
                 }
-                className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold ras-tabular"
+                className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold ras-tabular"
               />
             </div>
             <div>
@@ -91,21 +90,21 @@ export default function FarmConfigTab({
                     floorLengthM: Number(e.target.value),
                   }))
                 }
-                className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold ras-tabular"
+                className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold ras-tabular"
               />
             </div>
           </div>
-          <div className="p-3.5 rounded-2xl bg-white border border-[#E5ECE9] text-slate-600">
+          <div className="p-3.5 rounded-md bg-white border border-aqua-line text-slate-600">
             Tổng diện tích mặt bằng thiết kế:{" "}
-            <strong className="font-mono text-[#184A38] ras-tabular">
+            <strong className="font-mono text-aqua-700 ras-tabular">
               {activeModel.floorWidthM * activeModel.floorLengthM} m²
             </strong>
           </div>
         </div>
 
-        <div className="p-5 rounded-3xl bg-[#F8FAF9] border border-[#E5ECE9] space-y-3.5">
-          <div className="font-extrabold text-sm text-[#184A38] flex items-center gap-1.5">
-            <Settings2 className="w-4 h-4" /> 2. Đối tượng Cá Nước Ngọt
+        <div className="p-4 rounded-lg bg-aqua-50 border border-aqua-line space-y-3.5">
+          <div className="font-extrabold text-sm text-aqua-700 flex items-center gap-1.5">
+            <Settings2 className="w-4 h-4" /> Đối tượng Cá Nước Ngọt
           </div>
           <div>
             <label className="block font-bold text-slate-600 mb-1.5">
@@ -120,7 +119,7 @@ export default function FarmConfigTab({
                 }))
               }
               aria-label="Loài cá nước ngọt"
-              className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-bold"
+              className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-bold"
             >
               <option value="Cá Chình Bông Nước Ngọt">
                 Cá Chình Bông Nước Ngọt
@@ -154,7 +153,7 @@ export default function FarmConfigTab({
                     },
                   }))
                 }
-                className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold text-[#184A38] ras-tabular"
+                className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold text-aqua-700 ras-tabular"
               />
             </div>
             <div>
@@ -175,7 +174,7 @@ export default function FarmConfigTab({
                     },
                   }))
                 }
-                className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold ras-tabular"
+                className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold ras-tabular"
               />
             </div>
           </div>
@@ -198,14 +197,14 @@ export default function FarmConfigTab({
                   },
                 }))
               }
-              className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold ras-tabular"
+              className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold ras-tabular"
             />
           </div>
         </div>
 
-        <div className="p-5 rounded-3xl bg-[#F8FAF9] border border-[#E5ECE9] space-y-3.5">
-          <div className="font-extrabold text-sm text-[#184A38] flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4" /> 3. Điện năng & Tải thải tự động
+        <div className="p-4 rounded-lg bg-aqua-50 border border-aqua-line space-y-3.5">
+          <div className="font-extrabold text-sm text-aqua-700 flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4" /> Điện năng & Tải thải tự động
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -225,7 +224,7 @@ export default function FarmConfigTab({
                     },
                   }))
                 }
-                className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold ras-tabular"
+                className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold ras-tabular"
               />
             </div>
             <div>
@@ -246,12 +245,12 @@ export default function FarmConfigTab({
                     },
                   }))
                 }
-                className="w-full rounded-2xl bg-white border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold ras-tabular"
+                className="w-full rounded-md bg-white border border-aqua-line px-3.5 py-2.5 font-mono font-bold ras-tabular"
               />
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#EAF7F3] border border-[#2EB89A]/30 space-y-2 text-[#11241D] ras-tabular">
+          <div className="p-4 rounded-md bg-aqua-100 border border-aqua-600/30 space-y-2 text-aqua-950 ras-tabular">
             <div className="flex justify-between">
               <span>Thức ăn mỗi ngày:</span>
               <strong className="font-mono">
@@ -272,7 +271,7 @@ export default function FarmConfigTab({
             </div>
             <div className="flex justify-between">
               <span>Chi phí điện ước tính:</span>
-              <strong className="font-mono text-[#184A38]">
+              <strong className="font-mono text-aqua-700">
                 {formatVnd(metrics.monthlyElectricCostVnd)}/tháng
               </strong>
             </div>

@@ -556,10 +556,10 @@ export default function RasoraApp() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#F3F7F5] text-[#0F1E18] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-aqua-50 text-aqua-950 overflow-hidden">
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#184A38] text-white text-xs font-semibold px-4.5 py-3 rounded-2xl shadow-xl border border-[#2EB89A]/30 flex items-center gap-2.5 ras-animate-in">
-          <Sparkles className="w-4 h-4 text-[#4CC3B5] shrink-0" />
+        <div className="fixed bottom-5 right-5 z-50 bg-aqua-300 text-aqua-950 text-xs font-semibold px-4.5 py-3 rounded-2xl shadow-xl border border-aqua-600/30 flex items-center gap-2.5 ras-animate-in">
+          <Sparkles className="w-4 h-4 text-aqua-800 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -810,7 +810,7 @@ export default function RasoraApp() {
       )}
 
       {role === "designer" && (
-        <div className="flex-1 flex flex-col px-6 py-4 gap-3.5 overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--surface-canvas)]">
           <DesignerKpiBar
             activeModel={activeModel}
             metrics={metrics}

@@ -1,25 +1,39 @@
 @import "tailwindcss";
 
+@theme {
+  --color-aqua-50: #f2fafa;
+  --color-aqua-100: #ddf2f3;
+  --color-aqua-200: #bce4e6;
+  --color-aqua-300: #85ced1;
+  --color-aqua-400: #68babe;
+  --color-aqua-500: #408d93;
+  --color-aqua-600: #23747b;
+  --color-aqua-700: #185d64;
+  --color-aqua-800: #164b52;
+  --color-aqua-950: #0d3036;
+  --color-aqua-line: #cbdfe0;
+}
+
 @theme inline {
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --surface-canvas: #f4f8f6;
+  --surface-canvas: var(--color-aqua-50);
   --surface-card: #ffffff;
-  --surface-subtle: #f7faf9;
-  --estuary-deep: #0c2a21;
-  --brand-primary: #164a3b;
-  --brand-primary-hover: #10372c;
-  --brand-mint: #28947c;
-  --brand-mint-soft: #e8f6f2;
+  --surface-subtle: var(--color-aqua-50);
+  --estuary-deep: var(--color-aqua-950);
+  --brand-primary: var(--color-aqua-700);
+  --brand-primary-hover: var(--color-aqua-800);
+  --brand-mint: var(--color-aqua-600);
+  --brand-mint-soft: var(--color-aqua-100);
   --oxygen-azure: #2e86c1;
-  --border-subtle: #dce7e3;
-  --border-strong: #c4d7d0;
-  --text-primary: #0f1e18;
-  --text-secondary: #435750;
-  --text-muted: #5d726a;
+  --border-subtle: var(--color-aqua-line);
+  --border-strong: var(--color-aqua-200);
+  --text-primary: var(--color-aqua-950);
+  --text-secondary: var(--color-aqua-800);
+  --text-muted: #49656a;
 }
 
 @layer base {
@@ -47,7 +61,7 @@
   textarea:focus-visible {
     outline: none;
     border-color: var(--brand-mint);
-    box-shadow: 0 0 0 3px rgba(46, 184, 154, 0.16);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-aqua-600) 20%, transparent);
   }
 
   button:focus-visible,
@@ -57,12 +71,96 @@
   }
 }
 
+/* Futuristic RASora Holo Prism Logo motion */
+@keyframes rasLogoTwinkleA {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(0.76) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(16deg);
+  }
+}
+
+@keyframes rasLogoTwinkleB {
+  0%, 100% {
+    opacity: 0.95;
+    transform: scale(1.08) rotate(12deg);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7) rotate(-10deg);
+  }
+}
+
+@keyframes rasLogoPulseAura {
+  0%, 100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes rasLogoStreamDash {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rasLogoWordmarkShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.ras-logo-sparkle-a {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rasLogoTwinkleA 2.4s ease-in-out infinite;
+}
+
+.ras-logo-sparkle-b {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rasLogoTwinkleB 3s ease-in-out infinite;
+}
+
+.ras-logo-aura {
+  animation: rasLogoPulseAura 2.8s ease-in-out infinite;
+}
+
+.ras-logo-stream {
+  stroke-dasharray: 10 14;
+  animation: rasLogoStreamDash 2.4s linear infinite;
+}
+
+.ras-logo-shimmer {
+  background-size: 220% auto;
+  animation: rasLogoWordmarkShimmer 4.5s ease-in-out infinite;
+}
+
 /* Smooth scroll & reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .ras-animate-in {
+  .ras-animate-in,
+  .ras-logo-sparkle-a,
+  .ras-logo-sparkle-b,
+  .ras-logo-aura,
+  .ras-logo-stream,
+  .ras-logo-shimmer {
     animation: none !important;
   }
 }
@@ -71,7 +169,7 @@
 .ras-card {
   background-color: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 12px -3px rgba(24, 74, 56, 0.05), 0 1px 3px -1px rgba(15, 30, 24, 0.03);
+  box-shadow: 0 2px 12px -3px rgba(13, 48, 54, 0.05), 0 1px 3px -1px rgba(13, 48, 54, 0.03);
 }
 
 .ras-card-hover {
@@ -80,7 +178,7 @@
 
 .ras-card-hover:hover {
   border-color: var(--border-strong);
-  box-shadow: 0 10px 26px -10px rgba(24, 74, 56, 0.12), 0 2px 6px -2px rgba(15, 30, 24, 0.04);
+  box-shadow: 0 10px 26px -10px rgba(13, 48, 54, 0.12), 0 2px 6px -2px rgba(13, 48, 54, 0.04);
 }
 
 .ras-glass {
@@ -111,11 +209,11 @@
 
 /* Precision CAD dot grid background */
 .cad-grid {
-  background-color: #fafcfb;
+  background-color: var(--surface-card);
   background-image:
-    radial-gradient(#cbd8d3 1.1px, transparent 1.1px),
-    linear-gradient(to right, rgba(24, 74, 56, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(24, 74, 56, 0.03) 1px, transparent 1px);
+    radial-gradient(var(--border-strong) 1.1px, transparent 1.1px),
+    linear-gradient(to right, rgba(13, 48, 54, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 48, 54, 0.03) 1px, transparent 1px);
   background-size: 20px 20px, 100px 100px, 100px 100px;
 }
 
@@ -128,9 +226,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd8d3;
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94aea4;
+  background: var(--color-aqua-500);
 }
