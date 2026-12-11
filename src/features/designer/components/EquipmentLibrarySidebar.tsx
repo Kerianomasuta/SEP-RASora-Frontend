@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { EquipmentCategory, EquipmentType, RasEquipment } from "@/types/ras";
 import { EQUIPMENT_CATALOG } from "@/data/mockData";
 import { ChevronDown, ChevronUp, Plus, Rocket } from "lucide-react";
@@ -117,6 +118,7 @@ export default function EquipmentLibrarySidebar({
                     <div
                       key={item.type}
                       draggable
+                      title={item.description}
                       onDragStart={(e) => {
                         e.dataTransfer.setData(
                           "application/ras-equipment",
@@ -124,15 +126,26 @@ export default function EquipmentLibrarySidebar({
                         );
                       }}
                       onClick={() => onAddEquipment(item.type)}
-                      className="group flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-[#EAF7F3]/60 border border-transparent hover:border-[#2EB89A]/25 transition cursor-grab active:cursor-grabbing"
+                      className="group flex items-center justify-between gap-1.5 p-1.5 rounded-xl hover:bg-[#EAF7F3]/60 border border-transparent hover:border-[#2EB89A]/25 transition cursor-grab active:cursor-grabbing"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
+                        {/* Tinted with the colour the item has on the 2D plan.
+                            Pictures come from tools/equipment-thumbs. */}
                         <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white shadow-2xs"
-                          style={{ backgroundColor: item.accentColor }}
-                        />
-                        <div className="truncate">
-                          <div className="font-semibold text-slate-800 group-hover:text-[#184A38] truncate transition">
+                          className="w-16 h-14 p-1 rounded-lg shrink-0 flex items-center justify-center"
+                          style={{ backgroundColor: `${item.accentColor}1F` }}
+                        >
+                          <Image
+                            src={`/images/equipment/${item.type}.webp`}
+                            alt=""
+                            width={64}
+                            height={56}
+                            draggable={false}
+                            className="w-full h-full object-contain group-hover:scale-110 motion-reduce:transform-none transition-transform"
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold leading-snug text-slate-800 group-hover:text-[#184A38] line-clamp-2 transition">
                             {item.label}
                           </div>
                           <div className="text-[10px] text-slate-400 font-mono">
