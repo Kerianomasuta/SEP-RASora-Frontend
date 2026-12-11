@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { WarehouseItem } from "@/types/ras";
+import { isValidPrice } from "@/lib/orderQuote";
+import { formatVnd } from "@/lib/rasEngine";
 import { PARTNER_SHOPS } from "@/data/adminMockData";
 import {
   AlertTriangle,
@@ -30,9 +32,15 @@ export default function ShopsTab({
   const [shopEnabledMap, setShopEnabledMap] = useState<Record<string, boolean>>(
     {}
   );
-  const [editingPriceMap, setEditingPriceMap] = useState<
-    Record<string, number>
-  >({});
+  // Prices being typed; the shop price changes only when saved.
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+
+  const clearPriceDraft = (sku: string) =>
+    setPriceDrafts((prev) => {
+      const next = { ...prev };
+      delete next[sku];
+      return next;
+    });
 
   const outOfStockItems = warehouse.filter(
     (w) => w.stockQty === 0 || w.restockAlertSent
@@ -161,8 +169,11 @@ export default function ShopsTab({
                       {shopItems.map((w) => {
                         const isOut = w.stockQty === 0;
                         const isShopActive = shopEnabledMap[w.sku] ?? !isOut;
-                        const currentEditPrice =
-                          editingPriceMap[w.sku] ?? w.unitPrice;
+                        const priceText =
+                          priceDrafts[w.sku] ?? String(w.unitPrice);
+                        const draftPrice = Number(priceText);
+                        const priceValid = isValidPrice(draftPrice);
+                        const priceChanged = draftPrice !== w.unitPrice;
 
                         return (
                           <div
@@ -185,24 +196,56 @@ export default function ShopsTab({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2.5">
-                              <div className="flex items-center gap-1.5 bg-[#F5F8F7] border border-[#E5ECE9] rounded-xl px-2.5 py-1">
+                              <form
+                                noValidate
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  if (!priceValid) return;
+                                  onUpdatePrice?.(w.sku, draftPrice);
+                                  clearPriceDraft(w.sku);
+                                }}
+                                className={`flex items-center gap-1.5 bg-[#F5F8F7] border rounded-xl px-2.5 py-1 ${
+                                  priceValid
+                                    ? "border-[#E5ECE9]"
+                                    : "border-red-400"
+                                }`}
+                              >
                                 <span className="text-slate-400">Giá bán:</span>
                                 <input
                                   type="number"
+                                  min={1}
                                   step={100000}
-                                  value={currentEditPrice}
-                                  onChange={(e) => {
-                                    const val = Number(e.target.value);
-                                    setEditingPriceMap((prev) => ({
+                                  value={priceText}
+                                  aria-label={`Giá bán ${w.name}`}
+                                  aria-invalid={!priceValid}
+                                  onChange={(e) =>
+                                    setPriceDrafts((prev) => ({
                                       ...prev,
-                                      [w.sku]: val,
-                                    }));
-                                    onUpdatePrice?.(w.sku, val);
-                                  }}
+                                      [w.sku]: e.target.value,
+                                    }))
+                                  }
                                   className="w-24 font-mono font-bold text-[#184A38] bg-transparent focus:outline-none ras-tabular"
                                 />
                                 <span className="text-slate-400">₫</span>
-                              </div>
+                                {!priceValid ? (
+                                  <span
+                                    role="alert"
+                                    className="text-red-600 font-semibold"
+                                  >
+                                    Nhập số nguyên lớn hơn 0. Giá đang bán:{" "}
+                                    {formatVnd(w.unitPrice)}
+                                  </span>
+                                ) : (
+                                  priceChanged && (
+                                    <button
+                                      type="submit"
+                                      className="px-2.5 py-0.5 rounded-lg bg-[#184A38] text-white font-bold cursor-pointer"
+                                    >
+                                      Lưu giá
+                                    </button>
+                                  )
+                                )}
+                              </form>
 
                               <button
                                 type="button"

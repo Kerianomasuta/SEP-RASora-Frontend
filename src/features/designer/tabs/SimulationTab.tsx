@@ -78,6 +78,16 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
           </p>
         </div>
 
+        <div
+          role="note"
+          className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 leading-relaxed"
+        >
+          <strong className="block">Dữ liệu minh họa</strong>
+          Đường cong được dựng sẵn theo từng kịch bản, gần như không phụ thuộc
+          bản thiết kế, và ô pH chưa ảnh hưởng đến kết quả. Khi mất điện thật, oxy
+          có thể tụt nhanh hơn biểu đồ. Không dùng để quyết định vận hành.
+        </div>
+
         <div className="space-y-3.5">
           <div>
             <label className="block font-bold text-slate-700 mb-1.5">
@@ -268,8 +278,8 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               }`}
             >
               {currentSimPoint.doMgL >= 5.0 && currentSimPoint.tanMgL <= 1.0
-                ? "Hệ thống An toàn tại mốc này"
-                : "Cảnh báo vượt ngưỡng nguy hiểm!"}
+                ? "Trong ngưỡng (minh họa)"
+                : "Vượt ngưỡng (minh họa)"}
             </span>
           </div>
 
@@ -456,7 +466,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
 
         <div className="space-y-1.5">
           <div className="font-bold text-slate-700">
-            Nhật ký phân tích mô phỏng tự động:
+            Nhận xét theo kịch bản (dữ liệu minh họa):
           </div>
           {simResult.alerts.map((al, i) => (
             <div

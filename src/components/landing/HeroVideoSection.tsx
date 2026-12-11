@@ -98,9 +98,9 @@ export default function HeroVideoSection() {
           {/* Crop the baked-in titles and display the same cues below the fixed navbar. */}
           <video
             ref={preview}
-            src={film.mp4Src}
+            src={film.previewSrc}
             poster={film.posterSrc}
-            preload="auto"
+            preload="metadata"
             autoPlay={previewEnabled && inView && !open && !previewFailed}
             muted
             loop

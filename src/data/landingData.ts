@@ -50,6 +50,8 @@ export const ELECTRICITY_RATE_VND = 2450;
 
 export const HERO_VIDEO_CONFIG = {
   mp4Src: "/videos/ras-intro.mp4",
+  // The same film at 720p for the page background.
+  previewSrc: "/videos/ras-preview.mp4",
   posterSrc: "/videos/ras-intro.jpg",
   systemName: "Hệ thống lọc nước RAS",
   shortTagline: "Theo dòng nước từ đáy bể cá, qua từng thiết bị xử lý rồi trở về bể nuôi.",

@@ -6,7 +6,6 @@ import argparse
 import base64
 import functools
 import io
-import math
 import os
 import shutil
 import subprocess
@@ -61,9 +60,9 @@ def encode(target, preview=False):
     return subprocess.Popen([
         imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error",
         "-y", "-f", "image2pipe", "-framerate", str(FPS), "-vcodec", "mjpeg",
-        "-i", "pipe:0", "-an", *(["-vf", "scale=960:540"] if preview else []),
-        "-c:v", "libx264", "-preset", "medium",
-        "-crf", "23" if preview else "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target),
+        "-i", "pipe:0", "-an", *(["-vf", "scale=1280:720"] if preview else []),
+        "-c:v", "libx264", "-preset", "slow" if preview else "medium",
+        "-crf", "27" if preview else "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target),
     ], stdin=subprocess.PIPE)
 
 
@@ -123,14 +122,13 @@ def render(preview):
                     for n in range(seconds * FPS):
                         progress = n / (seconds * FPS - 1)
                         time = sum(lengths[:index]) + n / FPS
-                        if index == 0:
-                            # A cosine orbit makes the hero loop join smoothly.
-                            loop = .5 - .5 * math.cos(n / (seconds * FPS) * 2 * math.pi)
-                            plain = capture(0, loop, time, False)
-                            teaser.stdin.write(plain)
-                            if n == 0:
-                                Image.open(io.BytesIO(plain)).save(temp / "ras-intro.jpg", quality=91, optimize=True)
-                        film.stdin.write(capture(index, progress, time, True))
+                        if index == 0 and n == 0:
+                            plain = capture(0, 0, 0, False)
+                            Image.open(io.BytesIO(plain)).save(temp / "ras-intro.jpg", quality=91, optimize=True)
+                        captioned = capture(index, progress, time, True)
+                        film.stdin.write(captioned)
+                        # The page background plays the same film in a lighter file.
+                        teaser.stdin.write(captioned)
                 finish(film)
                 finish(teaser)
             finally:

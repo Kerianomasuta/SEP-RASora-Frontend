@@ -221,6 +221,7 @@ export interface WarehouseItem {
 
 export interface OrderRecord {
   id: string;
+  requestId?: string;
   customerName: string;
   recipientName: string;
   phone: string;

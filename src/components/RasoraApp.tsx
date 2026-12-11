@@ -28,6 +28,7 @@ import {
   formatVnd,
   runAiVerification,
 } from "@/lib/rasEngine";
+import { isValidPrice, nextVersionTag } from "@/lib/orderQuote";
 import AppHeader from "@/components/common/AppHeader";
 import ProfileModal from "@/components/common/ProfileModal";
 import AuthScreen from "@/features/auth/AuthScreen";
@@ -117,6 +118,9 @@ export default function RasoraApp() {
     warningFindings.every(
       (w) => (warningJustifications[w.id] ?? "").trim().length >= 4
     );
+
+  const releaseRequestId = activeModel.requestId ?? "REQ-2026-01";
+  const nextReleaseTag = nextVersionTag(releases, releaseRequestId);
 
   const myClaimedRequests = requests.filter(
     (r) => r.claimedByDesigner && r.status !== "accepted"
@@ -427,7 +431,7 @@ export default function RasoraApp() {
   };
 
   const handleAutoFixBlockingIssues = () => {
-    updateActiveModel((m) => {
+    const autoFix = (m: RasModel): RasModel => {
       let eqs = m.equipments.map((eq) => {
         if (
           eq.type === "round_tank" ||
@@ -514,17 +518,27 @@ export default function RasoraApp() {
       }
 
       return { ...m, equipments: eqs, pipes };
-    });
-    pushNotif("WebSocket.io", "AI đã tự động sửa các lỗi chặn trên bản vẽ!");
+    };
+    const fixed = autoFix(activeModel);
+    const remaining = runAiVerification(fixed).filter(
+      (f) => f.severity === "blocking"
+    ).length;
+    updateActiveModel(() => fixed);
+    pushNotif(
+      "WebSocket.io",
+      remaining === 0
+        ? "Đã sửa hết lỗi chặn trên bản vẽ."
+        : `Đã thử tự sửa, bản vẽ còn ${remaining} lỗi chặn cần bạn xử lý.`
+    );
   };
 
   const handleReleaseVersion = () => {
     if (!canRelease) return;
-    const nextTag = `A${releases.length + 1}`;
+    const nextTag = nextReleaseTag;
     const newRel: ReleasedVersion = {
       id: `rel-${Date.now()}`,
       modelId: activeModel.id,
-      requestId: activeModel.requestId ?? "REQ-2026-01",
+      requestId: releaseRequestId,
       versionTag: nextTag,
       releasedAt: new Date().toLocaleString("vi-VN"),
       designerName: session?.name ?? "Nguyễn Trung Kiên",
@@ -683,38 +697,24 @@ export default function RasoraApp() {
             );
           }}
           onCreateOrder={(
-            versionTag,
-            selectedSkus,
-            designBalanceDue,
+            quote,
             deliveryMethod,
             recipientName,
             phone,
             address
           ) => {
-            const orderItems = selectedSkus.map((s) => {
-              const wh = warehouse.find((w) => w.sku === s.sku)!;
-              return {
-                sku: s.sku,
-                name: wh.name,
-                qty: s.qty,
-                unitPrice: wh.unitPrice,
-              };
-            });
-            const componentsTotal = orderItems.reduce(
-              (sum, i) => sum + i.qty * i.unitPrice,
-              0
-            );
-            const totalAmount = designBalanceDue + componentsTotal;
+            if (quote.totalAmount <= 0) return;
             const newOrd: OrderRecord = {
               id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
               customerName: session.name,
               recipientName,
               phone,
-              versionTag,
-              items: orderItems,
-              designBalanceDue,
-              componentsTotal,
-              totalAmount,
+              requestId: quote.requestId,
+              versionTag: quote.versionTag,
+              items: quote.items,
+              designBalanceDue: quote.designBalanceDue,
+              componentsTotal: quote.componentsTotal,
+              totalAmount: quote.totalAmount,
               paymentGateway: "PayOS",
               deliveryMethod,
               address,
@@ -731,7 +731,7 @@ export default function RasoraApp() {
             };
             setWarehouse((prev) =>
               prev.map((w) => {
-                const bought = selectedSkus.find((s) => s.sku === w.sku);
+                const bought = quote.items.find((s) => s.sku === w.sku);
                 if (!bought) return w;
                 const nextQty = Math.max(0, w.stockQty - bought.qty);
                 return {
@@ -744,7 +744,7 @@ export default function RasoraApp() {
             setOrders((prev) => [newOrd, ...prev]);
             pushNotif(
               "FCM",
-              `Thanh toán PayOS ${formatVnd(totalAmount)} thành công! Đã định vị kho Geohash w3gvxb.`
+              `Thanh toán PayOS ${formatVnd(quote.totalAmount)} thành công! Đã định vị kho Geohash w3gvxb.`
             );
           }}
           onUpdateOrderStatus={(orderId, status) => {
@@ -789,6 +789,7 @@ export default function RasoraApp() {
             );
           }}
           onUpdatePrice={(sku, newPrice) => {
+            if (!isValidPrice(newPrice)) return;
             setWarehouse((prev) =>
               prev.map((w) =>
                 w.sku === sku ? { ...w, unitPrice: newPrice } : w
@@ -831,7 +832,7 @@ export default function RasoraApp() {
               findings={findings}
               blockingCount={blockingFindings.length}
               canRelease={canRelease}
-              nextReleaseTag={`A${releases.length + 1}`}
+              nextReleaseTag={nextReleaseTag}
               onSelectEq={setSelectedEqId}
               onAddEquipment={handleAddEquipment}
               onMoveEquipment={handleMoveEquipment}
@@ -879,6 +880,7 @@ export default function RasoraApp() {
               blockingCount={blockingFindings.length}
               releases={releases}
               canRelease={canRelease}
+              nextReleaseTag={nextReleaseTag}
               onAutoFixBlocking={handleAutoFixBlockingIssues}
               onReleaseVersion={handleReleaseVersion}
             />

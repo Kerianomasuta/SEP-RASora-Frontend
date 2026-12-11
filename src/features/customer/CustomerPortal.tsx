@@ -8,6 +8,7 @@ import {
   UserSession,
   WarehouseItem,
 } from "@/types/ras";
+import { OrderQuote } from "@/lib/orderQuote";
 import ViewDrawingTab from "./tabs/ViewDrawingTab";
 import CreateRequestTab from "./tabs/CreateRequestTab";
 import CustomerOrdersTab from "./tabs/CustomerOrdersTab";
@@ -34,9 +35,7 @@ interface CustomerPortalProps {
   onAcceptRelease: (releaseId: string) => void;
   onSendFeedback: (releaseId: string, message: string) => void;
   onCreateOrder: (
-    versionTag: string,
-    selectedSkus: { sku: string; qty: number }[],
-    designBalanceDue: number,
+    quote: OrderQuote,
     deliveryMethod: "pickup" | "shipping",
     recipientName: string,
     phone: string,

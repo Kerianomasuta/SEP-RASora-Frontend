@@ -1,4 +1,4 @@
-import {
+import type {
   AiFinding,
   RasEquipment,
   RasModel,
@@ -29,6 +29,9 @@ export interface SystemMetrics {
   totalBomCostVnd: number;
   overallStatus: "passed" | "insufficient_data" | "failed";
 }
+
+/** Tank water must pass through treatment at least this many times an hour. */
+export const MIN_TANK_TURNS_PER_HOUR = 0.8;
 
 export function calcEquipmentWaterVolume(eq: RasEquipment): number {
   if (eq.waterLevel <= 0) return 0;
@@ -115,12 +118,14 @@ export function calculateSystemMetrics(model: RasModel): SystemMetrics {
     : 0;
 
   let overallStatus: SystemMetrics["overallStatus"] = "passed";
+  // Every condition below has a matching blocking finding in runAiVerification.
   if (!hasCoreData) {
     overallStatus = "insufficient_data";
   } else if (
     biofilterCapacityKgDay < tanProductionKgDay ||
     oxygenSupplyKgDay < oxygenDemandKgDay ||
-    estimatedFlowM3h < tankWaterVolumeM3 * 0.8
+    estimatedFlowM3h < tankWaterVolumeM3 * MIN_TANK_TURNS_PER_HOUR ||
+    targetBiomassKg > maxSafeDensityVol
   ) {
     overallStatus = "failed";
   }
@@ -167,10 +172,44 @@ export function runAiVerification(model: RasModel): AiFinding[] {
 
   const hasPump = model.equipments.some((e) => e.type === "water_pump");
   const hasBio = model.equipments.some((e) => e.type === "biofilter");
-  const hasAerator = model.equipments.some((e) => e.type === "aerator");
+  const hasOxygenSource = model.equipments.some(
+    (e) => e.type === "aerator" || e.type === "oxygen_cone"
+  );
+  const firstTank = model.equipments.find(
+    (e) =>
+      e.type === "round_tank" ||
+      e.type === "rect_tank" ||
+      e.type === "nursery_tank"
+  );
   const hasMech = model.equipments.some(
     (e) => e.type === "drum_filter" || e.type === "settling_basin"
   );
+
+  if (!firstTank) {
+    findings.push({
+      id: "F-NO-TANK",
+      code: "REQ-TANK-01",
+      severity: "blocking",
+      title: "Thiếu bể nuôi trong hệ thống",
+      evidence: "Không tìm thấy bể tròn, bể chữ nhật hoặc bể ương nào.",
+      aiExplanation:
+        "Không có bể nuôi thì không xác định được mật độ, lưu lượng và tải xử lý.",
+      suggestionText: "Kéo thả thêm bể nuôi từ thư viện bên trái.",
+    });
+  }
+
+  if (!hasBio) {
+    findings.push({
+      id: "F-NO-BIO",
+      code: "REQ-BIO-01",
+      severity: "blocking",
+      title: "Thiếu lọc vi sinh trong hệ thống",
+      evidence: `Tải TAN-N = ${metrics.tanProductionKgDay.toFixed(3)} kg/ngày nhưng năng lực xử lý = 0 kg/ngày.`,
+      aiExplanation:
+        "Không có vi khuẩn nitrat hóa thì amoni tích tụ trong nước tuần hoàn và gây độc cho cá.",
+      suggestionText: "Thêm 'Lọc vi sinh' sau công đoạn lọc cơ học và nối ống.",
+    });
+  }
 
   if (!hasPump) {
     findings.push({
@@ -185,7 +224,7 @@ export function runAiVerification(model: RasModel): AiFinding[] {
     });
   }
 
-  if (!hasAerator) {
+  if (!hasOxygenSource) {
     findings.push({
       id: "F-NO-OXY",
       code: "REQ-OXY-01",
@@ -292,6 +331,68 @@ export function runAiVerification(model: RasModel): AiFinding[] {
     });
   }
 
+  // Check oxygen capacity
+  if (
+    hasOxygenSource &&
+    metrics.oxygenSupplyKgDay < metrics.oxygenDemandKgDay
+  ) {
+    const source = model.equipments.find(
+      (e) => e.type === "aerator" || e.type === "oxygen_cone"
+    );
+    findings.push({
+      id: "F-OXY-CAP",
+      code: "OXY-CAP-01",
+      severity: "blocking",
+      targetId: source?.id,
+      targetName: source?.name,
+      title: "Thiếu công suất cấp oxy",
+      evidence: `Nhu cầu oxy = ${metrics.oxygenDemandKgDay.toFixed(2)} kg/ngày > Khả năng cấp = ${metrics.oxygenSupplyKgDay.toFixed(2)} kg/ngày.`,
+      aiExplanation:
+        "Oxy cấp vào ít hơn lượng cá và vi sinh tiêu thụ thì DO giảm dần ngay cả khi thiết bị chạy bình thường.",
+      suggestionText:
+        "Bổ sung máy sục khí hoặc côn oxy, hoặc giảm sinh khối mục tiêu.",
+    });
+  }
+
+  // Check recirculation flow
+  const minFlowM3h = metrics.tankWaterVolumeM3 * MIN_TANK_TURNS_PER_HOUR;
+  if (hasPump && firstTank && metrics.estimatedFlowM3h < minFlowM3h) {
+    const pump = model.equipments.find((e) => e.type === "water_pump");
+    findings.push({
+      id: "F-FLOW-CAP",
+      code: "HYD-FLW-01",
+      severity: "blocking",
+      targetId: pump?.id,
+      targetName: pump?.name,
+      title: "Lưu lượng tuần hoàn quá thấp",
+      evidence: `Lưu lượng ước tính = ${metrics.estimatedFlowM3h.toFixed(1)} m³/h < Mức tối thiểu = ${minFlowM3h.toFixed(1)} m³/h (${MIN_TANK_TURNS_PER_HOUR} vòng/giờ).`,
+      aiExplanation:
+        "Nước quay vòng chậm làm chất thải và amoni lưu lại lâu trong bể nuôi.",
+      suggestionText: "Chọn bơm lớn hơn, thêm bơm, hoặc giảm tổn thất đường ống.",
+    });
+  }
+
+  // Check stocking density
+  const densityKgM3 =
+    metrics.tankWaterVolumeM3 > 0
+      ? metrics.targetBiomassKg / metrics.tankWaterVolumeM3
+      : 0;
+  if (firstTank && densityKgM3 > model.fishLoad.stockingDensityKgM3) {
+    findings.push({
+      id: "F-DENSITY",
+      code: "BIO-DEN-01",
+      severity: "blocking",
+      targetId: firstTank.id,
+      targetName: firstTank.name,
+      title: "Mật độ nuôi vượt mức đã khai báo",
+      evidence: `${metrics.targetBiomassKg} kg / ${metrics.tankWaterVolumeM3.toFixed(1)} m³ = ${densityKgM3.toFixed(1)} kg/m³ > Mật độ cho phép ${model.fishLoad.stockingDensityKgM3} kg/m³.`,
+      aiExplanation:
+        "Thể tích bể không đủ cho sinh khối mục tiêu ở mật độ mà thiết kế đã đặt ra.",
+      suggestionText:
+        "Thêm bể nuôi, giảm sinh khối mục tiêu, hoặc xem lại mật độ khai báo.",
+    });
+  }
+
   // Check disconnected equipments
   if (model.equipments.length > 1) {
     const connectedIds = new Set<string>();
@@ -317,15 +418,17 @@ export function runAiVerification(model: RasModel): AiFinding[] {
   }
 
   // Standard operational warning (power outage UPS) if system otherwise looks good
-  if (hasPump && hasAerator) {
+  if (hasPump && hasOxygenSource) {
     findings.push({
       id: "F-WARN-UPS",
       code: "SCN-PWR-02",
       severity: "warning",
-      targetId: model.equipments.find((e) => e.type === "aerator")?.id,
+      targetId: model.equipments.find(
+        (e) => e.type === "aerator" || e.type === "oxygen_cone"
+      )?.id,
       targetName: "Hệ thống điện dự phòng",
       title: "Cảnh báo kịch bản mất điện lưới (Power Outage)",
-      evidence: `Tổng công suất tải = ${metrics.totalPowerW}W; khi mất điện > 30 phút, DO giảm dưới 4.0 mg/L.`,
+      evidence: `Tổng công suất tải = ${metrics.totalPowerW}W; mất điện làm ngừng cấp oxy, DO có thể xuống mức nguy hiểm trong chưa đầy 20 phút.`,
       aiExplanation:
         "Kịch bản mất điện làm dừng đồng thời bơm tuần hoàn và máy sục khí. Cần có giải trình hoặc thiết bị lưu điện UPS / máy phát.",
       suggestionText: "Xác nhận khách hàng có UPS/máy phát dự phòng hoặc giải trình trước khi phát hành.",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ConsultationRequest,
   OrderRecord,
@@ -9,6 +9,7 @@ import {
   WarehouseItem,
 } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";
+import { buildOrderQuote, OrderQuote } from "@/lib/orderQuote";
 import {
   AlertCircle,
   CheckCircle2,
@@ -29,9 +30,7 @@ interface CustomerOrdersTabProps {
   orders: OrderRecord[];
   onAcceptRelease: (releaseId: string) => void;
   onCreateOrder: (
-    versionTag: string,
-    selectedSkus: { sku: string; qty: number }[],
-    designBalanceDue: number,
+    quote: OrderQuote,
     deliveryMethod: "pickup" | "shipping",
     recipientName: string,
     phone: string,
@@ -70,40 +69,19 @@ export default function CustomerOrdersTab({
   );
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
-  const bomMap = new Map<
-    string,
-    { sku: string; name: string; count: number; unitPrice: number }
-  >();
-  if (activeRelease) {
-    activeRelease.snapshotModel.equipments.forEach((eq) => {
-      const prev = bomMap.get(eq.sku);
-      if (prev) prev.count += 1;
-      else
-        bomMap.set(eq.sku, {
-          sku: eq.sku,
-          name: eq.name,
-          count: 1,
-          unitPrice: eq.unitPrice,
-        });
-    });
-  }
-  const bomList = Array.from(bomMap.values());
-
-  const purchasableItems = buyComponents
-    ? bomList.filter((item) => {
-        const wh = warehouse.find((w) => w.sku === item.sku);
-        return wh && wh.stockQty >= item.count && !excludedSkus[item.sku];
+  const quote = activeRelease
+    ? buildOrderQuote({
+        release: activeRelease,
+        request: linkedRequest,
+        warehouse,
+        orders,
+        buyComponents,
+        excludedSkus,
       })
-    : [];
-
-  const componentsTotal = purchasableItems.reduce(
-    (sum, item) => sum + item.count * item.unitPrice,
-    0
-  );
-  const designBalanceDue = linkedRequest
-    ? Math.max(0, linkedRequest.designFeeVnd - linkedRequest.depositPaidVnd)
-    : 3000000;
-  const grandTotalPayOs = designBalanceDue + componentsTotal;
+    : null;
+  const totalDue = quote?.totalAmount ?? 0;
+  // Stops a second click that lands before the next render.
+  const submittedQuote = useRef<OrderQuote | null>(null);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
@@ -130,16 +108,15 @@ export default function CustomerOrdersTab({
 
         {buyComponents && (
           <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-            {bomList.map((item) => {
-              const wh = warehouse.find((w) => w.sku === item.sku);
-              const inStock = wh ? wh.stockQty >= item.count : false;
-              const isSelected = inStock && !excludedSkus[item.sku];
+            {quote?.lines.map((item) => {
+              const inStock = item.status === "available";
+              const isOrdered = item.status === "ordered";
 
               return (
                 <div
                   key={item.sku}
                   className={`flex items-center justify-between p-3 rounded-2xl border ${
-                    inStock
+                    inStock || isOrdered
                       ? "bg-[#F5F8F7] border-[#E5ECE9]"
                       : "bg-red-50/50 border-red-100"
                   }`}
@@ -148,7 +125,7 @@ export default function CustomerOrdersTab({
                     {inStock ? (
                       <input
                         type="checkbox"
-                        checked={isSelected}
+                        checked={item.selected}
                         onChange={(e) =>
                           setExcludedSkus((prev) => ({
                             ...prev,
@@ -157,16 +134,22 @@ export default function CustomerOrdersTab({
                         }
                         className="rounded accent-[#184A38]"
                       />
+                    ) : isOrdered ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#184A38] shrink-0" />
                     ) : (
                       <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
                     )}
                     <div>
                       <div className="font-bold text-[#11241D]">
-                        {item.name} × {item.count}
+                        {item.name} × {item.qty}
                       </div>
                       {inStock ? (
                         <span className="text-[10px] text-[#184A38] font-semibold">
-                          Còn kho ({wh?.stockQty} cái • {wh?.shopName})
+                          Còn kho ({item.stockQty} cái • {item.shopName})
+                        </span>
+                      ) : isOrdered ? (
+                        <span className="text-[10px] text-slate-600 font-semibold">
+                          Đã đặt trong đơn #{item.orderId}
                         </span>
                       ) : (
                         <div className="flex items-center gap-2">
@@ -185,7 +168,7 @@ export default function CustomerOrdersTab({
                     </div>
                   </div>
                   <span className="font-mono font-bold text-slate-800 ras-tabular">
-                    {inStock ? formatVnd(item.count * item.unitPrice) : "—"}
+                    {inStock ? formatVnd(item.qty * item.unitPrice) : "—"}
                   </span>
                 </div>
               );
@@ -291,34 +274,34 @@ export default function CustomerOrdersTab({
           <div className="flex justify-between text-slate-500">
             <span>Tiền bản vẽ còn lại (Đã trừ tiền cọc):</span>
             <span className="font-mono font-bold text-slate-800">
-              {formatVnd(designBalanceDue)}
+              {formatVnd(quote?.designBalanceDue ?? 0)}
             </span>
           </div>
           <div className="flex justify-between text-slate-500">
             <span>
-              Tiền thiết bị mua kèm ({purchasableItems.length} mã còn kho):
+              Tiền thiết bị mua kèm ({quote?.items.length ?? 0} mã còn kho):
             </span>
             <span className="font-mono font-bold text-slate-800">
-              {formatVnd(componentsTotal)}
+              {formatVnd(quote?.componentsTotal ?? 0)}
             </span>
           </div>
           <div className="flex justify-between text-sm font-extrabold text-[#184A38] pt-1 border-t border-[#E5ECE9]">
             <span>Tổng thanh toán qua PayOS:</span>
-            <span className="font-mono">{formatVnd(grandTotalPayOs)}</span>
+            <span className="font-mono">{formatVnd(totalDue)}</span>
           </div>
 
           <button
             type="button"
             disabled={
-              !shipPhoneOtpVerified || !activeRelease || !recipientName.trim()
+              !shipPhoneOtpVerified || totalDue <= 0 || !recipientName.trim()
             }
             onClick={() => {
-              if (!activeRelease) return;
+              if (!activeRelease || !quote) return;
+              if (submittedQuote.current === quote) return;
+              submittedQuote.current = quote;
               onAcceptRelease(activeRelease.id);
               onCreateOrder(
-                activeRelease.versionTag,
-                purchasableItems.map((i) => ({ sku: i.sku, qty: i.count })),
-                designBalanceDue,
+                quote,
                 deliveryMethod,
                 recipientName.trim(),
                 shipPhone,
@@ -328,8 +311,10 @@ export default function CustomerOrdersTab({
             className="w-full py-3 rounded-full bg-[#184A38] hover:bg-[#12382B] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <QrCode className="w-4 h-4" />
-            {shipPhoneOtpVerified
-              ? `Tạo đơn hàng & Thanh toán PayOS (${formatVnd(grandTotalPayOs)})`
+            {totalDue <= 0
+              ? "Không còn khoản nào cần thanh toán"
+              : shipPhoneOtpVerified
+              ? `Tạo đơn hàng & Thanh toán PayOS (${formatVnd(totalDue)})`
               : "Vui lòng bấm Xác thực OTP SĐT để Tạo đơn hàng"}
           </button>
         </div>
@@ -472,9 +457,15 @@ export default function CustomerOrdersTab({
                           <>
                             <button
                               type="button"
-                              onClick={() =>
-                                onUpdateOrderStatus?.(ord.id, "cancelled")
-                              }
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Hủy đơn #${ord.id}? Bạn không thể khôi phục đơn đã hủy.`
+                                  )
+                                ) {
+                                  onUpdateOrderStatus?.(ord.id, "cancelled");
+                                }
+                              }}
                               className="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-bold transition cursor-pointer"
                             >
                               Hủy đơn hàng
