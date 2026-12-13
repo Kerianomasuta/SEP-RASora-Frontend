@@ -16,26 +16,20 @@
 
 ### Color Palette
 
-| Role | Hex | CSS Variable |
+| Role | Hex | CSS variable |
 |------|-----|--------------|
-| Primary | `#2563EB` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#3B82F6` | `--color-secondary` |
-| On Secondary | `#000000` | `--color-on-secondary` |
-| Accent/CTA | `#EA580C` | `--color-accent` |
-| On Accent/CTA | `#000000` | `--color-on-accent` |
-| Background | `#F8FAFC` | `--color-background` |
-| Foreground | `#1E293B` | `--color-foreground` |
-| Card | `#FFFFFF` | `--color-card` |
-| Card Foreground | `#1E293B` | `--color-card-foreground` |
-| Muted | `#E9EFF8` | `--color-muted` |
-| Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `#E2E8F0` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
-| On Destructive | `#FFFFFF` | `--color-on-destructive` |
-| Ring | `#2563EB` | `--color-ring` |
+| Aqua Splash ? primary action, selected control, header | `#85CED1` | `--color-aqua-300` |
+| Primary action hover | `#68BABE` | `--color-aqua-400` |
+| Text on Aqua Splash | `#0D3036` | `--text-primary` |
+| Brand text and links on white | `#185D64` | `--brand-primary` |
+| Page background | `#F2FAFA` | `--surface-canvas` |
+| Card and form surfaces | `#FFFFFF` | `--surface-card` |
+| Tinted surfaces | `#DDF2F3` | `--brand-mint-soft` |
+| Muted text | `#49656A` | `--text-muted` |
+| Divider | `#CBDFE0` | `--border-subtle` |
+| Keyboard focus ring | `#23747B` | `--color-aqua-600` |
 
-**Color Notes:** Trust blue + orange CTA contrast [Accent adjusted from #F97316]
+Use dark aqua text on Aqua Splash buttons and panels. Keep distinct colors for alerts, equipment categories and plotted quantities.
 
 ### Typography
 
@@ -79,8 +73,8 @@
 ```css
 /* Primary Button */
 .btn-primary {
-  background: #EA580C;
-  color: white;
+  background: var(--color-aqua-300);
+  color: var(--text-primary);
   padding: 12px 24px;
   border-radius: 8px;
   font-weight: 600;
@@ -89,15 +83,15 @@
 }
 
 .btn-primary:hover {
-  opacity: 0.9;
+  background: var(--color-aqua-400);
   transform: translateY(-1px);
 }
 
 /* Secondary Button */
 .btn-secondary {
   background: transparent;
-  color: #2563EB;
-  border: 2px solid #2563EB;
+  color: var(--brand-primary);
+  border: 2px solid var(--brand-primary);
   padding: 12px 24px;
   border-radius: 8px;
   font-weight: 600;
@@ -110,7 +104,7 @@
 
 ```css
 .card {
-  background: #F8FAFC;
+  background: var(--surface-card);
   border-radius: 12px;
   padding: 24px;
   box-shadow: var(--shadow-md);
@@ -129,16 +123,16 @@
 ```css
 .input {
   padding: 12px 16px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   font-size: 16px;
   transition: border-color 200ms ease;
 }
 
 .input:focus {
-  border-color: #2563EB;
+  border-color: var(--brand-primary);
   outline: none;
-  box-shadow: 0 0 0 3px #2563EB20;
+  box-shadow: 0 0 0 3px var(--brand-mint-soft);
 }
 ```
 

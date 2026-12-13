@@ -31,12 +31,12 @@ export default function LandingNavbar() {
     <header className={`fixed inset-x-0 top-0 z-40 border-b transition-colors duration-200 motion-reduce:transition-none ${
       overVideo
         ? "border-transparent bg-transparent bg-linear-to-b from-black/65 to-transparent text-white"
-        : "border-[#DCE7E3] bg-white text-[#164A3B]"
+        : "border-aqua-line/50 bg-white/45 backdrop-blur-md text-aqua-950"
     }`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="inline-flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#28947C]"
+          className="inline-flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-aqua-600"
           aria-label="Trang chủ RASora"
         >
           <RasoraLogo size="md" onDark={overVideo} />
@@ -66,7 +66,7 @@ export default function LandingNavbar() {
           </Link>
           <Link
             href="/app"
-            className="rounded-lg bg-[#164A3B] px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#10372C]"
+            className="rounded-lg bg-aqua-800 px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-aqua-950"
           >
             Mở nền tảng 3D
           </Link>
@@ -88,31 +88,31 @@ export default function LandingNavbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-[#DCE7E3] bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-aqua-line bg-white px-4 py-4 lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Điều hướng di động">
             {NAV_ITEMS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#0F1E18] transition-colors hover:bg-[#F4F8F6]"
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-aqua-950 transition-colors hover:bg-aqua-50"
               >
                 {item.label}
               </a>
             ))}
           </nav>
-          <div className="mt-3 flex flex-col gap-2 border-t border-[#DCE7E3] pt-3">
+          <div className="mt-3 flex flex-col gap-2 border-t border-aqua-line pt-3">
             <Link
               href="/app"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg border border-[#164A3B] px-4 py-2.5 text-center text-sm font-semibold text-[#164A3B]"
+              className="rounded-lg border border-aqua-700 px-4 py-2.5 text-center text-sm font-semibold text-aqua-700"
             >
               Đăng nhập tài khoản
             </Link>
             <Link
               href="/app"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg bg-[#164A3B] px-4 py-2.5 text-center text-sm font-semibold text-white"
+              className="rounded-lg bg-aqua-300 px-4 py-2.5 text-center text-sm font-semibold text-aqua-950"
             >
               Mở nền tảng thiết kế 3D
             </Link>

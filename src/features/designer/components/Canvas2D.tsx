@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AiFinding,
   EquipmentType,
@@ -45,6 +45,11 @@ export default function Canvas2D({
   fullBleed = false,
 }: Canvas2DProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const [paneSize, setPaneSize] = useState<{ w: number; h: number } | null>(
+    null
+  );
+  // 1 = the whole floor plan fits the pane.
   const [zoom, setZoom] = useState(1);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ dx: 0, dy: 0 });
@@ -55,24 +60,53 @@ export default function Canvas2D({
     null
   );
   const [isDragOver, setIsDragOver] = useState(false);
+  // A pipe is selected first and deleted with a separate button or key.
+  const [selectedPipeId, setSelectedPipeId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const canvasWidthPx = model.floorWidthM * PIXELS_PER_METER;
   const canvasHeightPx = model.floorLengthM * PIXELS_PER_METER;
 
+  useEffect(() => {
+    const pane = paneRef.current;
+    if (!pane) return;
+    const observer = new ResizeObserver(() =>
+      setPaneSize({ w: pane.clientWidth, h: pane.clientHeight })
+    );
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, []);
+
+  const panePadding = fullBleed ? 104 : 56;
+  const fitScale = paneSize
+    ? Math.max(
+        0.25,
+        Math.min(
+          (paneSize.w - panePadding) / canvasWidthPx,
+          (paneSize.h - panePadding) / canvasHeightPx
+        )
+      )
+    : 1;
+  const scale = fitScale * zoom;
+
+  // Uses the matrix the browser actually draws with, so the result stays right
+  // whatever size the SVG ends up on screen.
   const clientToMeter = (clientX: number, clientY: number) => {
-    if (!svgRef.current) return { x: 2, y: 2 };
-    const rect = svgRef.current.getBoundingClientRect();
-    const rawX = (clientX - rect.left) / (PIXELS_PER_METER * zoom);
-    const rawY = (clientY - rect.top) / (PIXELS_PER_METER * zoom);
+    const matrix = svgRef.current?.getScreenCTM();
+    if (!matrix) return { x: 2, y: 2 };
+    const pt = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    return { x: pt.x / PIXELS_PER_METER, y: pt.y / PIXELS_PER_METER };
+  };
+
+  // Rounds to 0.1 m and keeps a margin (metres) between the point and the walls.
+  const placeOnFloor = (x: number, y: number, marginX: number, marginY: number) => {
+    const fit = (value: number, size: number, margin: number) =>
+      margin * 2 >= size
+        ? size / 2
+        : Math.max(margin, Math.min(size - margin, Math.round(value * 10) / 10));
     return {
-      x:
-        Math.round(
-          Math.max(0.8, Math.min(model.floorWidthM - 0.8, rawX)) * 10
-        ) / 10,
-      y:
-        Math.round(
-          Math.max(0.8, Math.min(model.floorLengthM - 0.8, rawY)) * 10
-        ) / 10,
+      x: fit(x, model.floorWidthM, marginX),
+      y: fit(y, model.floorLengthM, marginY),
     };
   };
 
@@ -98,6 +132,8 @@ export default function Canvas2D({
 
     onSelect(eq.id);
     const pt = clientToMeter(e.clientX, e.clientY);
+    // Keeps the drag alive when the pointer leaves the drawing.
+    e.currentTarget.setPointerCapture(e.pointerId);
     setDraggingId(eq.id);
     setDragOffset({ dx: pt.x - eq.x, dy: pt.y - eq.y });
   };
@@ -105,12 +141,17 @@ export default function Canvas2D({
   const handlePointerMove = (e: React.PointerEvent) => {
     const pt = clientToMeter(e.clientX, e.clientY);
     setCursorPos(pt);
-    if (draggingId && !readOnly) {
-      onMoveEquipment(
-        draggingId,
-        Math.round((pt.x - dragOffset.dx) * 10) / 10,
-        Math.round((pt.y - dragOffset.dy) * 10) / 10
+    const dragged = model.equipments.find((eq) => eq.id === draggingId);
+    if (dragged && !readOnly) {
+      const next = placeOnFloor(
+        pt.x - dragOffset.dx,
+        pt.y - dragOffset.dy,
+        dragged.width / 2,
+        dragged.length / 2
       );
+      if (next.x !== dragged.x || next.y !== dragged.y) {
+        onMoveEquipment(dragged.id, next.x, next.y);
+      }
     }
   };
 
@@ -122,28 +163,82 @@ export default function Canvas2D({
       "application/ras-equipment"
     ) as EquipmentType;
     if (!eqType) return;
-    const pt = clientToMeter(e.clientX, e.clientY);
+    const cat = EQUIPMENT_CATALOG.find((c) => c.type === eqType);
+    const raw = clientToMeter(e.clientX, e.clientY);
+    const pt = placeOnFloor(
+      raw.x,
+      raw.y,
+      (cat?.defaultWidth ?? 1.6) / 2,
+      (cat?.defaultLength ?? 1.6) / 2
+    );
     onDropNewEquipment(eqType, pt.x, pt.y);
   };
 
   const pipeColors: Record<PipeType, string> = {
     gravity: "#0284C7",
-    pressure: "#184A38",
+    pressure: "var(--brand-primary)",
     air: "#06B6D4",
     drain: "#F59E0B",
   };
 
   const connectFromEq = model.equipments.find((e) => e.id === connectFromId);
+  const selectedPipe = model.pipes.find((p) => p.id === selectedPipeId);
+  const nameOf = (id: string) =>
+    model.equipments.find((e) => e.id === id)?.name ?? "?";
+
+  const deleteSelectedPipe = () => {
+    if (!selectedPipe || readOnly) return;
+    onDeletePipe(selectedPipe.id);
+    setSelectedPipeId(null);
+  };
+
+  // Arrow keys move the focused equipment 0.1 m (0.5 m with Shift).
+  const handleEquipmentKeyDown = (e: React.KeyboardEvent, eq: RasEquipment) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!readOnly && toolMode === "connect") {
+        if (!connectFromId) setConnectFromId(eq.id);
+        else if (connectFromId !== eq.id) {
+          onAddPipe(connectFromId, eq.id, newPipeType);
+          setConnectFromId(null);
+        }
+      } else {
+        onSelect(eq.id);
+      }
+      return;
+    }
+    const step = e.shiftKey ? 0.5 : 0.1;
+    const delta: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const move = delta[e.key];
+    if (!move || readOnly) return;
+    e.preventDefault();
+    onSelect(eq.id);
+    const next = placeOnFloor(
+      eq.x + move[0],
+      eq.y + move[1],
+      eq.width / 2,
+      eq.length / 2
+    );
+    if (next.x !== eq.x || next.y !== eq.y) {
+      onMoveEquipment(eq.id, next.x, next.y);
+    }
+  };
 
   return (
     <div
+      ref={paneRef}
       className={`relative w-full h-full flex flex-col overflow-hidden select-none ${
-        fullBleed ? "bg-white cad-grid" : "bg-[#F3F7F5]"
+        fullBleed ? "bg-white cad-grid" : "bg-aqua-50"
       }`}
     >
       {/* Minimal Floating Toolbar */}
       {!readOnly && (
-        <div className="absolute top-3.5 left-4 z-20 flex items-center gap-1.5 ras-glass border border-[#DDE7E3] shadow-sm rounded-2xl p-1">
+        <div className="plan-actions absolute top-3.5 left-4 z-20 flex items-center gap-1.5 ras-glass border border-aqua-line shadow-sm rounded-2xl p-1">
           <button
             type="button"
             onClick={() => {
@@ -152,8 +247,8 @@ export default function Canvas2D({
             }}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               toolMode === "select"
-                ? "bg-[#184A38] text-white shadow-xs"
-                : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+                ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
             }`}
           >
             <MousePointer className="w-3.5 h-3.5" />
@@ -167,8 +262,8 @@ export default function Canvas2D({
             }}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               toolMode === "connect"
-                ? "bg-[#2EB89A] text-white shadow-xs"
-                : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+                ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
             }`}
           >
             <Link2 className="w-3.5 h-3.5" />
@@ -176,7 +271,7 @@ export default function Canvas2D({
           </button>
 
           {toolMode === "connect" && (
-            <div className="flex items-center gap-1 pl-1.5 pr-1 border-l border-[#E2EAE7]">
+            <div className="flex items-center gap-1 pl-1.5 pr-1 border-l border-aqua-line">
               {(
                 [
                   ["gravity", "Tự chảy"],
@@ -190,7 +285,7 @@ export default function Canvas2D({
                   onClick={() => setNewPipeType(pt)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                     newPipeType === pt
-                      ? "bg-[#EAF7F3] text-[#184A38]"
+                      ? "bg-aqua-100 text-aqua-700"
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
@@ -204,41 +299,70 @@ export default function Canvas2D({
 
       {/* Drag-over Drop Banner */}
       {isDragOver && !readOnly && (
-        <div className="pointer-events-none absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-[#184A38] text-white text-xs font-bold shadow-lg border border-[#2EB89A] ras-animate-in">
+        <div className="pointer-events-none absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-aqua-300 text-aqua-950 text-xs font-bold shadow-lg border border-aqua-600 ras-animate-in">
           Thả thiết bị để đặt lên bảng vẽ 2D
         </div>
       )}
 
+      {selectedPipe && !readOnly && (
+        <div
+          role="group"
+          aria-label="Ống đang chọn"
+          className="absolute bottom-3.5 left-4 z-20 flex items-center gap-2 ras-glass border border-aqua-line shadow-sm rounded-2xl pl-3 pr-1 py-1 text-xs"
+        >
+          <span className="font-semibold text-slate-700">
+            Ống {nameOf(selectedPipe.fromId)} → {nameOf(selectedPipe.toId)}
+          </span>
+          <button
+            type="button"
+            onClick={deleteSelectedPipe}
+            className="px-3 py-1 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
+          >
+            Xóa ống
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPipeId(null)}
+            className="px-2.5 py-1 rounded-xl text-slate-600 hover:bg-slate-100 font-bold cursor-pointer"
+          >
+            Bỏ chọn
+          </button>
+        </div>
+      )}
+
       {/* Minimal Zoom Controls */}
-      <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1 ras-glass border border-[#DDE7E3] shadow-sm rounded-2xl px-2 py-1">
+      <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1 ras-glass border border-aqua-line shadow-sm rounded-2xl px-2 py-1">
         <button
           type="button"
           onClick={() =>
-            setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))
+            setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))
           }
           title="Thu nhỏ"
-          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+          aria-label="Thu nhỏ"
+          className="p-1.5 text-slate-600 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
-        <span className="text-[11px] font-mono font-bold text-[#184A38] min-w-[42px] text-center ras-tabular">
+        <span className="text-[11px] font-mono font-bold text-aqua-700 min-w-[42px] text-center ras-tabular">
           {Math.round(zoom * 100)}%
         </span>
         <button
           type="button"
           onClick={() =>
-            setZoom((z) => Math.min(2.0, Number((z + 0.1).toFixed(2))))
+            setZoom((z) => Math.min(3, Number((z + 0.1).toFixed(2))))
           }
           title="Phóng to"
-          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+          aria-label="Phóng to"
+          className="p-1.5 text-slate-600 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
           onClick={() => setZoom(1)}
-          title="Về tỷ lệ 100%"
-          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+          title="Vừa khung nhìn"
+          aria-label="Vừa khung nhìn"
+          className="p-1.5 text-slate-600 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
@@ -246,7 +370,8 @@ export default function Canvas2D({
 
       {/* Draw.io-style Whiteboard Canvas Surface */}
       <div
-        className={`flex-1 overflow-auto flex items-center justify-center ${
+        ref={paneRef}
+        className={`plan-scroll flex-1 overflow-auto flex ${
           fullBleed ? "p-12" : "p-6"
         }`}
         onDragOver={(e) => {
@@ -259,26 +384,26 @@ export default function Canvas2D({
         onDrop={handleDrop}
       >
         <div
-          className={`relative transition-all ${
+          className={`relative m-auto shrink-0 ${
             fullBleed
               ? `rounded-2xl bg-white/85 border-2 border-dashed ${
                   isDragOver
-                    ? "border-[#2EB89A] ring-4 ring-[#2EB89A]/20 bg-[#EAF7F3]/20"
-                    : "border-[#B8CEC5] shadow-[0_8px_30px_-14px_rgba(24,74,56,0.14)]"
+                    ? "border-aqua-600 ring-4 ring-aqua-600/20 bg-aqua-100/20"
+                    : "border-aqua-200 shadow-[0_8px_30px_-14px_rgba(13,48,54,0.14)]"
                 }`
-              : `rounded-3xl bg-white shadow-[0_6px_24px_-8px_rgba(24,74,56,0.1)] border ${
+              : `rounded-3xl bg-white shadow-[0_6px_24px_-8px_rgba(13,48,54,0.1)] border ${
                   isDragOver
-                    ? "border-[#2EB89A] ring-4 ring-[#2EB89A]/20"
-                    : "border-[#DDE7E3]"
+                    ? "border-aqua-600 ring-4 ring-aqua-600/20"
+                    : "border-aqua-line"
                 }`
           }`}
           style={{
-            width: canvasWidthPx * zoom,
-            height: canvasHeightPx * zoom,
+            width: canvasWidthPx * scale,
+            height: canvasHeightPx * scale,
           }}
         >
           {/* Floor boundary dimension label (Draw.io page tag) */}
-          <div className="pointer-events-none absolute -top-6 left-1 flex items-center gap-2 text-[11px] font-mono font-bold text-slate-400 ras-tabular">
+          <div className="pointer-events-none absolute -top-6 left-1 flex items-center gap-2 text-[11px] font-mono font-bold text-slate-600 ras-tabular">
             <span>
               Mặt bằng {model.floorWidthM}m × {model.floorLengthM}m (1 ô = 1m)
             </span>
@@ -292,7 +417,9 @@ export default function Canvas2D({
             }`}
             onPointerMove={handlePointerMove}
             onPointerUp={() => setDraggingId(null)}
+            onPointerCancel={() => setDraggingId(null)}
             onClick={() => {
+              setSelectedPipeId(null);
               if (toolMode === "select") onSelect(null);
             }}
           >
@@ -306,7 +433,7 @@ export default function Canvas2D({
                 markerHeight="4.5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#184A38" />
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--brand-primary)" />
               </marker>
             </defs>
 
@@ -334,9 +461,28 @@ export default function Canvas2D({
                   key={pipe.id}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!readOnly) onDeletePipe(pipe.id);
+                    if (!readOnly) setSelectedPipeId(pipe.id);
                   }}
-                  className={readOnly ? "" : "cursor-pointer group"}
+                  onKeyDown={(e) => {
+                    if (readOnly) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedPipeId(pipe.id);
+                    } else if (
+                      (e.key === "Delete" || e.key === "Backspace") &&
+                      selectedPipeId === pipe.id
+                    ) {
+                      e.preventDefault();
+                      deleteSelectedPipe();
+                    }
+                  }}
+                  onFocus={() => setFocusedId(pipe.id)}
+                  onBlur={() => setFocusedId(null)}
+                  tabIndex={readOnly ? undefined : 0}
+                  role={readOnly ? undefined : "button"}
+                  aria-pressed={readOnly ? undefined : selectedPipeId === pipe.id}
+                  aria-label={`Ống ${from.name} → ${to.name}`}
+                  className={readOnly ? "" : "cursor-pointer group outline-none"}
                 >
                   <line
                     x1={x1}
@@ -344,8 +490,14 @@ export default function Canvas2D({
                     x2={x2}
                     y2={y2}
                     stroke={hasGravityError ? "#EF4444" : color}
-                    strokeOpacity={0.14}
-                    strokeWidth={10}
+                    strokeOpacity={
+                      selectedPipeId === pipe.id || focusedId === pipe.id
+                        ? 0.45
+                        : 0.14
+                    }
+                    strokeWidth={
+                      selectedPipeId === pipe.id || focusedId === pipe.id ? 14 : 10
+                    }
                     strokeLinecap="round"
                   />
                   <line
@@ -358,7 +510,7 @@ export default function Canvas2D({
                     strokeDasharray={pipe.type === "air" ? "4 4" : "none"}
                     markerEnd="url(#arrow-flow)"
                   />
-                  {/* Tiny subtle dot on midpoint (click to delete) */}
+                  {/* Midpoint handle: click to select the pipe */}
                   <circle
                     cx={midX}
                     cy={midY}
@@ -378,7 +530,7 @@ export default function Canvas2D({
                 y1={connectFromEq.y * PIXELS_PER_METER}
                 x2={cursorPos.x * PIXELS_PER_METER}
                 y2={cursorPos.y * PIXELS_PER_METER}
-                stroke="#2EB89A"
+                stroke="var(--color-aqua-600)"
                 strokeWidth={2.2}
                 strokeDasharray="5 5"
               />
@@ -412,14 +564,40 @@ export default function Canvas2D({
                   key={eq.id}
                   transform={`translate(${cx}, ${cy})`}
                   onPointerDown={(e) => handlePointerDownEquipment(e, eq)}
-                  className="cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedPipeId(null);
+                  }}
+                  onKeyDown={(e) => handleEquipmentKeyDown(e, eq)}
+                  onFocus={() => setFocusedId(eq.id)}
+                  onBlur={() => setFocusedId(null)}
+                  tabIndex={0}
+                  role="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${eq.name}, tọa độ ${eq.x} m, ${eq.y} m${
+                    hasBlocking ? ", có lỗi chặn" : ""
+                  }. Phím mũi tên để di chuyển.`}
+                  className="cursor-pointer touch-none outline-none"
                 >
+                  {focusedId === eq.id && (
+                    <rect
+                      x={-wPx / 2 - 9}
+                      y={-lPx / 2 - 9}
+                      width={wPx + 18}
+                      height={lPx + 18}
+                      rx={18}
+                      fill="none"
+                      stroke="#0F1E18"
+                      strokeWidth={2}
+                      strokeDasharray="5 3"
+                    />
+                  )}
                   {(isSelected || isConnectSource || hasBlocking) &&
                     (isRound ? (
                       <circle
                         r={wPx / 2 + 6}
                         fill="none"
-                        stroke={hasBlocking ? "#EF4444" : "#184A38"}
+                        stroke={hasBlocking ? "#EF4444" : "var(--brand-primary)"}
                         strokeWidth={2.5}
                       />
                     ) : (
@@ -430,7 +608,7 @@ export default function Canvas2D({
                         height={lPx + 10}
                         rx={16}
                         fill="none"
-                        stroke={hasBlocking ? "#EF4444" : "#184A38"}
+                        stroke={hasBlocking ? "#EF4444" : "var(--brand-primary)"}
                         strokeWidth={2.5}
                       />
                     ))}
@@ -471,14 +649,14 @@ export default function Canvas2D({
                     width={pillWidth}
                     height={24}
                     rx={12}
-                    fill={isSelected ? "#184A38" : "#FFFFFF"}
+                    fill={isSelected ? "var(--color-aqua-300)" : "white"}
                     fillOpacity={0.96}
                     stroke={
                       hasBlocking
                         ? "#EF4444"
                         : isSelected
-                          ? "#2EB89A"
-                          : "#D4E0DC"
+                          ? "var(--color-aqua-600)"
+                          : "var(--border-subtle)"
                     }
                     strokeWidth={1.2}
                   />
@@ -488,7 +666,7 @@ export default function Canvas2D({
                     textAnchor="middle"
                     fontSize={10.5}
                     fontWeight={700}
-                    fill={isSelected ? "#FFFFFF" : "#0F1E18"}
+                    fill="var(--text-primary)"
                   >
                     {eq.name}
                   </text>

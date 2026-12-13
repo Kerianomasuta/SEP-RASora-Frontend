@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppNotification,
   ConsultationRequest,
@@ -28,6 +28,18 @@ import {
   formatVnd,
   runAiVerification,
 } from "@/lib/rasEngine";
+import { isValidPrice, nextVersionTag } from "@/lib/orderQuote";
+import { AdminUserRecord, INITIAL_ADMIN_USERS } from "@/data/adminMockData";
+import {
+  applyUserChange,
+  signIn,
+  SignInInput,
+  UserChange,
+  userChangeBlocker,
+} from "@/lib/accounts";
+import { AutoFixProposal, proposeAutoFix } from "@/lib/autoFix";
+import { clearState, loadState, saveState } from "@/lib/storage";
+import AutoFixDialog from "@/features/designer/AutoFixDialog";
 import AppHeader from "@/components/common/AppHeader";
 import ProfileModal from "@/components/common/ProfileModal";
 import AuthScreen from "@/features/auth/AuthScreen";
@@ -43,6 +55,36 @@ import FarmConfigTab from "@/features/designer/tabs/FarmConfigTab";
 import SimulationTab from "@/features/designer/tabs/SimulationTab";
 import AiVersionsTab from "@/features/designer/tabs/AiVersionsTab";
 import { Sparkles } from "lucide-react";
+
+const DESIGNER_TABS: DesignerTabKey[] = [
+  "design",
+  "my_models",
+  "config",
+  "simulation",
+  "versions",
+];
+
+interface StoredState {
+  session: UserSession | null;
+  models: RasModel[];
+  activeModelId: string;
+  activeDesignerTab: DesignerTabKey;
+  requests: ConsultationRequest[];
+  releases: ReleasedVersion[];
+  warehouse: WarehouseItem[];
+  orders: OrderRecord[];
+  notifications: AppNotification[];
+  users: AdminUserRecord[];
+}
+
+interface UndoState {
+  modelId: string;
+  past: RasModel[];
+  future: RasModel[];
+}
+
+const EMPTY_UNDO: UndoState = { modelId: "", past: [], future: [] };
+const UNDO_LIMIT = 50;
 
 export default function RasoraApp() {
   const [session, setSession] = useState<UserSession | null>(null);
@@ -61,10 +103,6 @@ export default function RasoraApp() {
   const [showQueueModal, setShowQueueModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
 
-  const [warningJustifications] = useState<Record<string, string>>({
-    "F-WARN-UPS": "Trang trại có sẵn máy phát dự phòng 5kVA.",
-  });
-
   const [requests, setRequests] =
     useState<ConsultationRequest[]>(INITIAL_REQUESTS);
   const [releases, setReleases] = useState<ReleasedVersion[]>(INITIAL_RELEASES);
@@ -75,6 +113,93 @@ export default function RasoraApp() {
     INITIAL_NOTIFICATIONS
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [users, setUsers] = useState<AdminUserRecord[]>(INITIAL_ADMIN_USERS);
+  const [hydrated, setHydrated] = useState(false);
+  const [undo, setUndo] = useState<UndoState>(EMPTY_UNDO);
+  const lastEdit = useRef({ key: "", at: 0 });
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [autoFixProposal, setAutoFixProposal] =
+    useState<AutoFixProposal | null>(null);
+
+  // Restore the last session and data once, in the browser.
+  useEffect(() => {
+    const saved = loadState<StoredState>();
+    if (saved) {
+      if (Array.isArray(saved.models) && saved.models.length > 0) {
+        setModels(saved.models);
+        const activeId =
+          saved.models.find((m) => m.id === saved.activeModelId)?.id ??
+          saved.models[0].id;
+        setActiveModelId(activeId);
+        setSelectedEqId(null);
+      }
+      if (Array.isArray(saved.requests)) setRequests(saved.requests);
+      if (Array.isArray(saved.releases)) setReleases(saved.releases);
+      if (Array.isArray(saved.warehouse)) setWarehouse(saved.warehouse);
+      if (Array.isArray(saved.orders)) setOrders(saved.orders);
+      if (Array.isArray(saved.notifications))
+        setNotifications(saved.notifications);
+      if (Array.isArray(saved.users)) setUsers(saved.users);
+      if (saved.activeDesignerTab && DESIGNER_TABS.includes(saved.activeDesignerTab))
+        setActiveDesignerTab(saved.activeDesignerTab);
+      const savedUser =
+        saved.session &&
+        (saved.users ?? INITIAL_ADMIN_USERS).find(
+          (u) => u.id === saved.session?.id
+        );
+      // A locked account is signed out on the next load.
+      if (saved.session && savedUser?.status === "active") {
+        setSession({ ...saved.session, role: savedUser.role });
+        setRole(savedUser.role);
+      }
+    }
+    const hashTab = window.location.hash.slice(1) as DesignerTabKey;
+    if (DESIGNER_TABS.includes(hashTab)) setActiveDesignerTab(hashTab);
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    saveState<StoredState>({
+      session,
+      models,
+      activeModelId,
+      activeDesignerTab,
+      requests,
+      releases,
+      warehouse,
+      orders,
+      notifications,
+      users,
+    });
+  }, [
+    hydrated,
+    session,
+    models,
+    activeModelId,
+    activeDesignerTab,
+    requests,
+    releases,
+    warehouse,
+    orders,
+    notifications,
+    users,
+  ]);
+
+  // The designer tab lives in the URL, so Back moves between tabs.
+  useEffect(() => {
+    const onHashChange = () => {
+      const tab = window.location.hash.slice(1) as DesignerTabKey;
+      if (DESIGNER_TABS.includes(tab)) setActiveDesignerTab(tab);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const selectDesignerTab = (tab: DesignerTabKey) => {
+    setActiveDesignerTab(tab);
+    if (window.location.hash !== `#${tab}`) window.location.hash = tab;
+  };
 
   const pushNotif = (channel: AppNotification["channel"], title: string) => {
     setNotifications((prev) => [
@@ -87,8 +212,13 @@ export default function RasoraApp() {
       },
       ...prev,
     ]);
-    setToastMessage(`[${channel}] ${title}`);
-    setTimeout(() => setToastMessage(null), 3500);
+    showToast(title);
+  };
+
+  const showToast = (message: string, ms = 3500) => {
+    setToastMessage(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMessage(null), ms);
   };
 
   const activeModel = useMemo(
@@ -96,11 +226,9 @@ export default function RasoraApp() {
     [models, activeModelId]
   );
 
+  // Nothing is selected unless the designer picked it.
   const selectedEquipment = useMemo(
-    () =>
-      activeModel.equipments.find((e) => e.id === selectedEqId) ??
-      activeModel.equipments[0] ??
-      null,
+    () => activeModel.equipments.find((e) => e.id === selectedEqId) ?? null,
     [activeModel, selectedEqId]
   );
 
@@ -112,11 +240,15 @@ export default function RasoraApp() {
 
   const blockingFindings = findings.filter((f) => f.severity === "blocking");
   const warningFindings = findings.filter((f) => f.severity === "warning");
+  const warningNotes = activeModel.warningNotes ?? {};
+  const unjustifiedWarnings = warningFindings.filter(
+    (w) => (warningNotes[w.id] ?? "").trim().length < 10
+  ).length;
   const canRelease =
-    blockingFindings.length === 0 &&
-    warningFindings.every(
-      (w) => (warningJustifications[w.id] ?? "").trim().length >= 4
-    );
+    blockingFindings.length === 0 && unjustifiedWarnings === 0;
+
+  const releaseRequestId = activeModel.requestId ?? "REQ-2026-01";
+  const nextReleaseTag = nextVersionTag(releases, releaseRequestId);
 
   const myClaimedRequests = requests.filter(
     (r) => r.claimedByDesigner && r.status !== "accepted"
@@ -128,11 +260,99 @@ export default function RasoraApp() {
     (w) => w.stockQty === 0 || w.restockAlertSent
   ).length;
 
-  const updateActiveModel = (updater: (prev: RasModel) => RasModel) => {
+  /**
+   * Every edit to the open model goes through here, so it can be undone.
+   * Edits that share a key within a short time (one drag, one typed number)
+   * become a single undo step.
+   */
+  const updateActiveModel = (
+    updater: (prev: RasModel) => RasModel,
+    mergeKey?: string
+  ) => {
+    const before = activeModel;
+    const now = Date.now();
+    const merge =
+      mergeKey !== undefined &&
+      lastEdit.current.key === mergeKey &&
+      now - lastEdit.current.at < 1000;
+    lastEdit.current = { key: mergeKey ?? "", at: now };
+    setUndo((u) => {
+      const past = u.modelId === before.id ? u.past : [];
+      return merge && past.length > 0
+        ? { modelId: before.id, past, future: [] }
+        : {
+            modelId: before.id,
+            past: [...past, before].slice(-UNDO_LIMIT),
+            future: [],
+          };
+    });
     setModels((prev) =>
-      prev.map((m) => (m.id === activeModel.id ? updater(m) : m))
+      prev.map((m) =>
+        m.id === before.id ? { ...updater(m), updatedAt: "Vừa xong" } : m
+      )
     );
   };
+
+  const canUndo = undo.modelId === activeModel.id && undo.past.length > 0;
+  const canRedo = undo.modelId === activeModel.id && undo.future.length > 0;
+
+  const restoreModel = (next: RasModel) => {
+    setModels((prev) => prev.map((m) => (m.id === next.id ? next : m)));
+    if (selectedEqId && !next.equipments.some((e) => e.id === selectedEqId)) {
+      setSelectedEqId(null);
+    }
+    lastEdit.current = { key: "", at: 0 };
+  };
+
+  const handleUndo = () => {
+    if (!canUndo) return;
+    const previous = undo.past[undo.past.length - 1];
+    setUndo({
+      modelId: activeModel.id,
+      past: undo.past.slice(0, -1),
+      future: [activeModel, ...undo.future],
+    });
+    restoreModel(previous);
+  };
+
+  const handleRedo = () => {
+    if (!canRedo) return;
+    const [next, ...rest] = undo.future;
+    setUndo({
+      modelId: activeModel.id,
+      past: [...undo.past, activeModel],
+      future: rest,
+    });
+    restoreModel(next);
+  };
+
+  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, except while typing in a field.
+  const undoKeysRef = useRef({ handleUndo, handleRedo });
+  undoKeysRef.current = { handleUndo, handleRedo };
+  useEffect(() => {
+    if (role !== "designer" || !session) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undoKeysRef.current.handleUndo();
+      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+        e.preventDefault();
+        undoKeysRef.current.handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [role, session]);
 
   const handleMoveEquipment = (id: string, x: number, y: number) => {
     updateActiveModel((m) => ({
@@ -140,7 +360,7 @@ export default function RasoraApp() {
       equipments: m.equipments.map((eq) =>
         eq.id === id ? { ...eq, x, y } : eq
       ),
-    }));
+    }), `move:${id}`);
   };
 
   const handleAddEquipment = (
@@ -200,16 +420,19 @@ export default function RasoraApp() {
       equipments: m.equipments.map((eq) =>
         eq.id === id ? { ...eq, [field]: value } : eq
       ),
-    }));
+    }), `field:${id}:${String(field)}`);
   };
 
   const handleDeleteEquipment = (id: string) => {
+    const removed = activeModel.equipments.find((e) => e.id === id);
+    if (!removed) return;
     updateActiveModel((m) => ({
       ...m,
       equipments: m.equipments.filter((e) => e.id !== id),
       pipes: m.pipes.filter((p) => p.fromId !== id && p.toId !== id),
     }));
     setSelectedEqId(null);
+    showToast(`Đã xóa ${removed.name}. Bấm Hoàn tác hoặc Ctrl+Z để lấy lại.`, 6000);
   };
 
   const handleDuplicateEquipment = (eq: RasEquipment) => {
@@ -255,6 +478,17 @@ export default function RasoraApp() {
       ...m,
       pipes: m.pipes.filter((p) => p.id !== pipeId),
     }));
+    showToast("Đã xóa đường ống. Bấm Hoàn tác hoặc Ctrl+Z để lấy lại.", 6000);
+  };
+
+  const handleUpdateWarningNote = (findingId: string, note: string) => {
+    updateActiveModel(
+      (m) => ({
+        ...m,
+        warningNotes: { ...(m.warningNotes ?? {}), [findingId]: note },
+      }),
+      `note:${findingId}`
+    );
   };
 
   const handleCreateNewDesignerModel = () => {
@@ -298,7 +532,7 @@ export default function RasoraApp() {
     setModels((prev) => [newModel, ...prev]);
     setActiveModelId(newModel.id);
     setSelectedEqId(newModel.equipments[0].id);
-    setActiveDesignerTab("design");
+    selectDesignerTab("design");
     pushNotif("WebSocket.io", `Đã tạo mô hình mới: "${newModel.name}"`);
   };
 
@@ -313,7 +547,7 @@ export default function RasoraApp() {
     };
     setModels((prev) => [copyModel, ...prev]);
     setActiveModelId(copyId);
-    setActiveDesignerTab("design");
+    selectDesignerTab("design");
     pushNotif("WebSocket.io", `Đã nhân bản mô hình "${copyModel.name}"`);
   };
 
@@ -426,111 +660,42 @@ export default function RasoraApp() {
     );
   };
 
+  // Shows what auto-fix would change; nothing is applied until confirmed.
   const handleAutoFixBlockingIssues = () => {
-    updateActiveModel((m) => {
-      let eqs = m.equipments.map((eq) => {
-        if (
-          eq.type === "round_tank" ||
-          eq.type === "rect_tank" ||
-          eq.type === "nursery_tank"
-        ) {
-          return { ...eq, elevation: Math.max(0.3, eq.elevation) };
-        }
-        if (eq.type === "biofilter") {
-          return { ...eq, mediaVolumeM3: 2.2 };
-        }
-        return eq;
-      });
-      const pipes = [...m.pipes];
+    setAutoFixProposal(proposeAutoFix(activeModel, runAiVerification));
+  };
 
-      if (!eqs.some((e) => e.type === "water_pump")) {
-        const pumpId = "eq-pump-auto";
-        eqs = [
-          ...eqs,
-          {
-            id: pumpId,
-            type: "water_pump",
-            name: "BƠM NƯỚC 01",
-            sku: "SKU-PUMP-20",
-            x: 11.2,
-            y: 5.2,
-            width: 0.7,
-            length: 0.5,
-            height: 0.6,
-            waterLevel: 0,
-            elevation: 0,
-            rotation: 0,
-            powerW: 750,
-            unitPrice: 5600000,
-            flowCapacityM3h: 25,
-          },
-        ];
-        if (eqs.length > 1) {
-          pipes.push({
-            id: "p-auto-pump",
-            fromId: eqs[eqs.length - 2].id,
-            toId: pumpId,
-            type: "pressure",
-            diameterMm: 90,
-            extraLengthM: 1.0,
-            hasValve: true,
-            valveOpen: true,
-          });
-        }
-      }
-
-      if (!eqs.some((e) => e.type === "aerator" || e.type === "oxygen_cone")) {
-        const airId = "eq-air-auto";
-        eqs = [
-          ...eqs,
-          {
-            id: airId,
-            type: "aerator",
-            name: "SỤC KHÍ 01",
-            sku: "SKU-OXY-800",
-            x: 5.2,
-            y: 1.5,
-            width: 0.8,
-            length: 0.6,
-            height: 0.7,
-            waterLevel: 0,
-            elevation: 0.2,
-            rotation: 0,
-            powerW: 550,
-            unitPrice: 8900000,
-            oxygenSupplyKgDay: 6.5,
-          },
-        ];
-        pipes.push({
-          id: "p-auto-air",
-          fromId: airId,
-          toId: eqs[0].id,
-          type: "air",
-          diameterMm: 34,
-          extraLengthM: 1.5,
-          hasValve: true,
-          valveOpen: true,
-        });
-      }
-
-      return { ...m, equipments: eqs, pipes };
-    });
-    pushNotif("WebSocket.io", "AI đã tự động sửa các lỗi chặn trên bản vẽ!");
+  const handleApplyAutoFix = () => {
+    if (!autoFixProposal) return;
+    const { model: fixed, blockingAfter } = autoFixProposal;
+    setAutoFixProposal(null);
+    updateActiveModel(() => fixed);
+    showToast(
+      blockingAfter === 0
+        ? "Đã sửa hết lỗi chặn trên bản vẽ. Ctrl+Z để hoàn tác."
+        : `Đã áp dụng đề xuất, bản vẽ còn ${blockingAfter} lỗi chặn cần bạn xử lý.`,
+      6000
+    );
   };
 
   const handleReleaseVersion = () => {
     if (!canRelease) return;
-    const nextTag = `A${releases.length + 1}`;
+    const nextTag = nextReleaseTag;
     const newRel: ReleasedVersion = {
       id: `rel-${Date.now()}`,
       modelId: activeModel.id,
-      requestId: activeModel.requestId ?? "REQ-2026-01",
+      requestId: releaseRequestId,
       versionTag: nextTag,
       releasedAt: new Date().toLocaleString("vi-VN"),
       designerName: session?.name ?? "Nguyễn Trung Kiên",
-      problemSolvedSummary: `Hệ thống RAS Nước Ngọt ${metrics.totalWaterVolumeM3.toFixed(1)}m³ xử lý NO₂/NO₃ đạt chuẩn & cấp ${metrics.oxygenSupplyKgDay.toFixed(1)}kg Oxy/ngày.`,
-      qualitySummary: "Đạt 100% quy tắc AI Design Verifier.",
-      acceptedWarnings: [],
+      problemSolvedSummary: `Hệ thống RAS Nước Ngọt ${metrics.totalWaterVolumeM3.toFixed(1)}m³, lọc vi sinh và cấp ${metrics.oxygenSupplyKgDay.toFixed(1)}kg Oxy/ngày.`,
+      qualitySummary:
+        warningFindings.length === 0
+          ? "0 lỗi chặn, 0 cảnh báo."
+          : `0 lỗi chặn, ${warningFindings.length} cảnh báo đã có giải trình.`,
+      acceptedWarnings: warningFindings.map(
+        (w) => `${w.title}: ${(warningNotes[w.id] ?? "").trim()}`
+      ),
       policyAccepted: false,
       status: "pending_review",
       customerFeedback: [],
@@ -540,28 +705,94 @@ export default function RasoraApp() {
     updateActiveModel((m) => ({ ...m, status: "released" }));
     pushNotif(
       "WebSocket.io",
-      `Đã phát hành bản Final ${nextTag} cho Customer qua WebSocket & FCM!`
+      `Đã phát hành bản ${nextTag} cho khách hàng.`
     );
   };
 
+  // A customer only sees their own requests, drawings and orders.
+  const myRequests = session
+    ? requests.filter((r) => r.customerEmail === session.email)
+    : [];
+  const myReleases = releases.filter((rel) =>
+    myRequests.some((r) => r.id === rel.requestId)
+  );
+  const myOrders = session
+    ? orders.filter((o) => o.customerEmail === session.email)
+    : [];
+
+  const handleSignIn = (input: SignInInput): string | null => {
+    const result = signIn(users, input);
+    if (!result.ok) return result.error;
+    setUsers(result.users);
+    setSession(result.session);
+    setRole(result.session.role);
+    return null;
+  };
+
+  const handleChangeUser = (targetId: string, change: UserChange) => {
+    if (!session) return;
+    const blocker = userChangeBlocker(users, session.id, targetId, change);
+    if (blocker) {
+      showToast(blocker, 5000);
+      return;
+    }
+    const target = users.find((u) => u.id === targetId);
+    if (!target) return;
+    const question =
+      "lock" in change
+        ? change.lock
+          ? `Khóa tài khoản ${target.name}? Người này sẽ không đăng nhập được.`
+          : `Mở khóa tài khoản ${target.name}?`
+        : `Đổi vai trò của ${target.name} từ ${target.role} sang ${change.role}?`;
+    if (!window.confirm(question)) return;
+    setUsers((prev) => applyUserChange(prev, targetId, change));
+    showToast(
+      "lock" in change
+        ? `${change.lock ? "Đã khóa" : "Đã mở khóa"} tài khoản ${target.name}.`
+        : `Đã đổi vai trò của ${target.name} thành ${change.role}.`
+    );
+  };
+
+  const handleResetDemo = () => {
+    if (
+      !window.confirm(
+        "Khôi phục dữ liệu mẫu? Mọi bản vẽ, đơn hàng và thay đổi đã lưu trên máy này sẽ bị xóa."
+      )
+    ) {
+      return;
+    }
+    clearState();
+    window.location.hash = "";
+    window.location.reload();
+  };
+
+  if (!hydrated) return null;
+
   if (!session) {
     return (
-      <AuthScreen
-        onLoginSuccess={(loggedInSession) => {
-          setSession(loggedInSession);
-          setRole(loggedInSession.role);
-        }}
-      />
+      <AuthScreen onSignIn={handleSignIn} />
     );
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#F3F7F5] text-[#0F1E18] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-aqua-50 text-aqua-950 overflow-hidden">
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#184A38] text-white text-xs font-semibold px-4.5 py-3 rounded-2xl shadow-xl border border-[#2EB89A]/30 flex items-center gap-2.5 ras-animate-in">
-          <Sparkles className="w-4 h-4 text-[#4CC3B5] shrink-0" />
+        <div className="fixed bottom-5 right-5 z-[60] bg-aqua-300 text-aqua-950 text-xs font-semibold px-4.5 py-3 rounded-2xl shadow-xl border border-aqua-600/30 flex items-center gap-2.5 ras-animate-in">
+          <Sparkles className="w-4 h-4 text-aqua-800 shrink-0" aria-hidden />
           <span>{toastMessage}</span>
         </div>
+      )}
+      {/* Always in the page so screen readers announce each new message. */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {toastMessage}
+      </div>
+
+      {autoFixProposal && (
+        <AutoFixDialog
+          proposal={autoFixProposal}
+          onApply={handleApplyAutoFix}
+          onClose={() => setAutoFixProposal(null)}
+        />
       )}
 
       <AppHeader
@@ -576,7 +807,10 @@ export default function RasoraApp() {
           setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
         }
         onOpenProfile={() => setShowProfileModal(true)}
-        onLogout={() => setSession(null)}
+        onLogout={() => {
+          setSession(null);
+          setUndo(EMPTY_UNDO);
+        }}
       />
 
       {showQueueModal && (
@@ -605,22 +839,29 @@ export default function RasoraApp() {
           session={session}
           onClose={() => setShowProfileModal(false)}
           onNotify={pushNotif}
+          onResetDemo={handleResetDemo}
         />
       )}
 
       {role === "customer" && (
         <CustomerPortal
           session={session}
-          requests={requests}
-          releases={releases}
+          requests={myRequests}
+          releases={myReleases}
           warehouse={warehouse}
-          orders={orders}
+          orders={myOrders}
           onSubmitIntakeRequest={(newReq) => {
-            const id = `REQ-2026-0${requests.length + 1}`;
+            const nextNumber =
+              requests.reduce(
+                (max, r) => Math.max(max, Number(r.id.split("-").pop()) || 0),
+                0
+              ) + 1;
+            const id = `REQ-2026-${String(nextNumber).padStart(2, "0")}`;
             setRequests((prev) => [
               {
                 ...newReq,
                 id,
+                customerEmail: session.email,
                 createdAt: "Vừa xong",
                 status: "queued",
                 specLocked: false,
@@ -683,38 +924,25 @@ export default function RasoraApp() {
             );
           }}
           onCreateOrder={(
-            versionTag,
-            selectedSkus,
-            designBalanceDue,
+            quote,
             deliveryMethod,
             recipientName,
             phone,
             address
           ) => {
-            const orderItems = selectedSkus.map((s) => {
-              const wh = warehouse.find((w) => w.sku === s.sku)!;
-              return {
-                sku: s.sku,
-                name: wh.name,
-                qty: s.qty,
-                unitPrice: wh.unitPrice,
-              };
-            });
-            const componentsTotal = orderItems.reduce(
-              (sum, i) => sum + i.qty * i.unitPrice,
-              0
-            );
-            const totalAmount = designBalanceDue + componentsTotal;
+            if (quote.totalAmount <= 0) return;
             const newOrd: OrderRecord = {
-              id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+              id: `ORD-${Date.now().toString().slice(-6)}`,
               customerName: session.name,
+              customerEmail: session.email,
               recipientName,
               phone,
-              versionTag,
-              items: orderItems,
-              designBalanceDue,
-              componentsTotal,
-              totalAmount,
+              requestId: quote.requestId,
+              versionTag: quote.versionTag,
+              items: quote.items,
+              designBalanceDue: quote.designBalanceDue,
+              componentsTotal: quote.componentsTotal,
+              totalAmount: quote.totalAmount,
               paymentGateway: "PayOS",
               deliveryMethod,
               address,
@@ -724,14 +952,13 @@ export default function RasoraApp() {
                   ? "Kho Củ Chi (4.2 km)"
                   : undefined,
               paymentStatus: "paid",
-              shippingStatus: "in_transit",
-              shipperName: "Lê Văn Tùng",
-              trackingCode: `VN-${Math.floor(1000 + Math.random() * 9000)}`,
-              createdAt: "Vừa xong",
+              // A new order is packed first; shipping or pickup comes later.
+              shippingStatus: "preparing",
+              createdAt: new Date().toLocaleString("vi-VN"),
             };
             setWarehouse((prev) =>
               prev.map((w) => {
-                const bought = selectedSkus.find((s) => s.sku === w.sku);
+                const bought = quote.items.find((s) => s.sku === w.sku);
                 if (!bought) return w;
                 const nextQty = Math.max(0, w.stockQty - bought.qty);
                 return {
@@ -744,7 +971,7 @@ export default function RasoraApp() {
             setOrders((prev) => [newOrd, ...prev]);
             pushNotif(
               "FCM",
-              `Thanh toán PayOS ${formatVnd(totalAmount)} thành công! Đã định vị kho Geohash w3gvxb.`
+              `Thanh toán ${formatVnd(quote.totalAmount)} thành công. Đơn ${newOrd.id} đang được chuẩn bị.`
             );
           }}
           onUpdateOrderStatus={(orderId, status) => {
@@ -771,6 +998,19 @@ export default function RasoraApp() {
           orders={orders}
           requests={requests}
           auditLogs={[]}
+          users={users}
+          currentUserId={session.id}
+          onChangeUser={handleChangeUser}
+          onSetItemHidden={(sku, hidden) => {
+            setWarehouse((prev) =>
+              prev.map((w) => (w.sku === sku ? { ...w, hidden } : w))
+            );
+            showToast(
+              hidden
+                ? `Đã tạm ẩn ${sku}: khách không mua được mã này.`
+                : `Đã mở bán lại ${sku}.`
+            );
+          }}
           onRestockItem={(sku, addQty) => {
             setWarehouse((prev) =>
               prev.map((w) =>
@@ -789,6 +1029,7 @@ export default function RasoraApp() {
             );
           }}
           onUpdatePrice={(sku, newPrice) => {
+            if (!isValidPrice(newPrice)) return;
             setWarehouse((prev) =>
               prev.map((w) =>
                 w.sku === sku ? { ...w, unitPrice: newPrice } : w
@@ -810,7 +1051,7 @@ export default function RasoraApp() {
       )}
 
       {role === "designer" && (
-        <div className="flex-1 flex flex-col px-6 py-4 gap-3.5 overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--surface-canvas)]">
           <DesignerKpiBar
             activeModel={activeModel}
             metrics={metrics}
@@ -819,7 +1060,7 @@ export default function RasoraApp() {
             modelsCount={models.length}
             releasesCount={releases.length}
             activeTab={activeDesignerTab}
-            onSelectTab={setActiveDesignerTab}
+            onSelectTab={selectDesignerTab}
           />
 
           {activeDesignerTab === "design" && (
@@ -831,7 +1072,7 @@ export default function RasoraApp() {
               findings={findings}
               blockingCount={blockingFindings.length}
               canRelease={canRelease}
-              nextReleaseTag={`A${releases.length + 1}`}
+              nextReleaseTag={nextReleaseTag}
               onSelectEq={setSelectedEqId}
               onAddEquipment={handleAddEquipment}
               onMoveEquipment={handleMoveEquipment}
@@ -842,6 +1083,11 @@ export default function RasoraApp() {
               onDeletePipe={handleDeletePipe}
               onAutoFixBlocking={handleAutoFixBlockingIssues}
               onReleaseVersion={handleReleaseVersion}
+              unjustifiedWarnings={unjustifiedWarnings}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
             />
           )}
 
@@ -852,8 +1098,8 @@ export default function RasoraApp() {
               onCreateModel={handleCreateNewDesignerModel}
               onOpenModel={(m) => {
                 setActiveModelId(m.id);
-                setSelectedEqId(m.equipments[0]?.id ?? null);
-                setActiveDesignerTab("design");
+                setSelectedEqId(null);
+                selectDesignerTab("design");
               }}
               onDuplicateModel={handleDuplicateModel}
               onExportModelJson={handleExportModelJson}
@@ -865,7 +1111,7 @@ export default function RasoraApp() {
               activeModel={activeModel}
               metrics={metrics}
               onUpdateModel={updateActiveModel}
-              onBackToDesign={() => setActiveDesignerTab("design")}
+              onBackToDesign={() => selectDesignerTab("design")}
             />
           )}
 
@@ -879,6 +1125,10 @@ export default function RasoraApp() {
               blockingCount={blockingFindings.length}
               releases={releases}
               canRelease={canRelease}
+              nextReleaseTag={nextReleaseTag}
+              warningNotes={warningNotes}
+              unjustifiedWarnings={unjustifiedWarnings}
+              onUpdateWarningNote={handleUpdateWarningNote}
               onAutoFixBlocking={handleAutoFixBlockingIssues}
               onReleaseVersion={handleReleaseVersion}
             />

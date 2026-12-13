@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { WarehouseItem } from "@/types/ras";
+import { isValidPrice } from "@/lib/orderQuote";
+import { formatVnd } from "@/lib/rasEngine";
 import { PARTNER_SHOPS } from "@/data/adminMockData";
 import {
   AlertTriangle,
@@ -17,22 +19,27 @@ interface ShopsTabProps {
   warehouse: WarehouseItem[];
   onRestockItem: (sku: string, addQty: number) => void;
   onUpdatePrice?: (sku: string, newPrice: number) => void;
+  onSetItemHidden: (sku: string, hidden: boolean) => void;
 }
 
 export default function ShopsTab({
   warehouse,
   onRestockItem,
   onUpdatePrice,
+  onSetItemHidden,
 }: ShopsTabProps) {
   const [expandedShopId, setExpandedShopId] = useState<string | null>(
     "SHOP-03"
   );
-  const [shopEnabledMap, setShopEnabledMap] = useState<Record<string, boolean>>(
-    {}
-  );
-  const [editingPriceMap, setEditingPriceMap] = useState<
-    Record<string, number>
-  >({});
+  // Prices being typed; the shop price changes only when saved.
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+
+  const clearPriceDraft = (sku: string) =>
+    setPriceDrafts((prev) => {
+      const next = { ...prev };
+      delete next[sku];
+      return next;
+    });
 
   const outOfStockItems = warehouse.filter(
     (w) => w.stockQty === 0 || w.restockAlertSent
@@ -76,7 +83,7 @@ export default function ShopsTab({
 
       <div className="ras-card rounded-3xl p-6 space-y-4">
         <div>
-          <h2 className="text-base font-extrabold text-[#11241D]">
+          <h2 className="text-base font-extrabold text-aqua-950">
             Danh sách các Shop Bán Thiết Bị RAS trên Sàn ({PARTNER_SHOPS.length}{" "}
             Shop)
           </h2>
@@ -95,24 +102,24 @@ export default function ShopsTab({
             return (
               <div
                 key={shop.shopId}
-                className="rounded-3xl border border-[#E5ECE9] bg-[#F8FAF9] overflow-hidden transition"
+                className="rounded-3xl border border-aqua-line bg-aqua-50 overflow-hidden transition"
               >
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedShopId(isExpanded ? null : shop.shopId)
                   }
-                  className="w-full p-5 flex flex-wrap items-center justify-between gap-4 text-left hover:bg-[#EAF7F3]/60 transition cursor-pointer"
+                  className="w-full p-5 flex flex-wrap items-center justify-between gap-4 text-left hover:bg-aqua-100/60 transition cursor-pointer"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#184A38] text-white font-mono font-bold text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-aqua-300 text-aqua-950 font-mono font-bold text-[11px]">
                         {shop.shopId}
                       </span>
-                      <span className="text-sm font-extrabold text-[#11241D]">
+                      <span className="text-sm font-extrabold text-aqua-950">
                         {shop.shopName}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#EAF7F3] text-[#184A38] font-bold text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-aqua-100 text-aqua-700 font-bold text-[11px]">
                         {shopItems.length} mặt hàng thiết bị
                       </span>
                       {shopOutCount > 0 && (
@@ -125,7 +132,7 @@ export default function ShopsTab({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="px-3 py-1 rounded-full bg-white border border-[#E5ECE9] text-[#184A38] font-bold">
+                    <span className="px-3 py-1 rounded-full bg-white border border-aqua-line text-aqua-700 font-bold">
                       {isExpanded
                         ? "Đóng danh sách mặt hàng"
                         : "Xem mặt hàng Shop bán"}
@@ -139,8 +146,8 @@ export default function ShopsTab({
                 </button>
 
                 {isExpanded && (
-                  <div className="p-5 bg-white border-t border-[#E5ECE9] space-y-4 ras-animate-in">
-                    <div className="p-3.5 rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-600">
+                  <div className="p-5 bg-white border-t border-aqua-line space-y-4 ras-animate-in">
+                    <div className="p-3.5 rounded-2xl bg-aqua-50 border border-aqua-line flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-600">
                       <div>
                         <strong>Chủ Shop:</strong> {shop.ownerName} •{" "}
                         <strong>Hotline:</strong> {shop.hotline}
@@ -151,18 +158,21 @@ export default function ShopsTab({
                       </div>
                       <div>
                         <strong>Chiết khấu sàn:</strong>{" "}
-                        <span className="font-mono font-bold text-[#184A38]">
+                        <span className="font-mono font-bold text-aqua-700">
                           {shop.commissionPct}%
                         </span>
                       </div>
                     </div>
 
-                    <div className="divide-y divide-[#E5ECE9]">
+                    <div className="divide-y divide-aqua-line">
                       {shopItems.map((w) => {
                         const isOut = w.stockQty === 0;
-                        const isShopActive = shopEnabledMap[w.sku] ?? !isOut;
-                        const currentEditPrice =
-                          editingPriceMap[w.sku] ?? w.unitPrice;
+                        const isListed = !w.hidden;
+                        const priceText =
+                          priceDrafts[w.sku] ?? String(w.unitPrice);
+                        const draftPrice = Number(priceText);
+                        const priceValid = isValidPrice(draftPrice);
+                        const priceChanged = draftPrice !== w.unitPrice;
 
                         return (
                           <div
@@ -171,56 +181,87 @@ export default function ShopsTab({
                           >
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-[#11241D] text-sm">
+                                <span className="font-bold text-aqua-950 text-sm">
                                   {w.name}
                                 </span>
-                                <span className="px-2 py-0.5 rounded-md bg-[#F5F8F7] border border-[#E5ECE9] font-mono text-[10px] text-slate-500">
+                                <span className="px-2 py-0.5 rounded-md bg-aqua-50 border border-aqua-line font-mono text-[10px] text-slate-500">
                                   {w.sku}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-400 mt-0.5">
+                              <div className="text-[11px] text-slate-600 mt-0.5">
                                 Nhập kho gần nhất: {w.lastRestockedAt} • Tối
                                 thiểu: {w.minThreshold} cái
                               </div>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2.5">
-                              <div className="flex items-center gap-1.5 bg-[#F5F8F7] border border-[#E5ECE9] rounded-xl px-2.5 py-1">
-                                <span className="text-slate-400">Giá bán:</span>
+                              <form
+                                noValidate
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  if (!priceValid) return;
+                                  onUpdatePrice?.(w.sku, draftPrice);
+                                  clearPriceDraft(w.sku);
+                                }}
+                                className={`flex items-center gap-1.5 bg-aqua-50 border rounded-xl px-2.5 py-1 ${
+                                  priceValid
+                                    ? "border-aqua-line"
+                                    : "border-red-400"
+                                }`}
+                              >
+                                <span className="text-slate-600">Giá bán:</span>
                                 <input
                                   type="number"
+                                  min={1}
                                   step={100000}
-                                  value={currentEditPrice}
-                                  onChange={(e) => {
-                                    const val = Number(e.target.value);
-                                    setEditingPriceMap((prev) => ({
+                                  value={priceText}
+                                  aria-label={`Giá bán ${w.name}`}
+                                  aria-invalid={!priceValid}
+                                  onChange={(e) =>
+                                    setPriceDrafts((prev) => ({
                                       ...prev,
-                                      [w.sku]: val,
-                                    }));
-                                    onUpdatePrice?.(w.sku, val);
-                                  }}
-                                  className="w-24 font-mono font-bold text-[#184A38] bg-transparent focus:outline-none ras-tabular"
+                                      [w.sku]: e.target.value,
+                                    }))
+                                  }
+                                  className="w-24 font-mono font-bold text-aqua-700 bg-transparent focus:outline-none ras-tabular"
                                 />
-                                <span className="text-slate-400">₫</span>
-                              </div>
+                                <span className="text-slate-600">₫</span>
+                                {!priceValid ? (
+                                  <span
+                                    role="alert"
+                                    className="text-red-600 font-semibold"
+                                  >
+                                    Nhập số nguyên lớn hơn 0. Giá đang bán:{" "}
+                                    {formatVnd(w.unitPrice)}
+                                  </span>
+                                ) : (
+                                  priceChanged && (
+                                    <button
+                                      type="submit"
+                                      className="px-2.5 py-0.5 rounded-lg bg-[#184A38] text-white font-bold cursor-pointer"
+                                    >
+                                      Lưu giá
+                                    </button>
+                                  )
+                                )}
+                              </form>
 
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setShopEnabledMap((prev) => ({
-                                    ...prev,
-                                    [w.sku]: !isShopActive,
-                                  }))
+                                aria-pressed={!isListed}
+                                onClick={() => onSetItemHidden(w.sku, isListed)}
+                                title={
+                                  isListed
+                                    ? "Bấm để tạm ẩn: khách sẽ không mua được"
+                                    : "Bấm để mở bán lại"
                                 }
                                 className={`px-3 py-1.5 rounded-full font-bold cursor-pointer ${
-                                  isShopActive && !isOut
-                                    ? "bg-[#EAF7F3] text-[#184A38]"
-                                    : "bg-slate-100 text-slate-500"
+                                  isListed
+                                    ? "bg-aqua-100 text-aqua-700"
+                                    : "bg-slate-200 text-slate-700"
                                 }`}
                               >
-                                {isShopActive && !isOut
-                                  ? "Đang mở bán"
-                                  : "Tạm ẩn"}
+                                {isListed ? "Đang mở bán" : "Đã tạm ẩn"}
                               </button>
 
                               {isOut ? (
@@ -229,7 +270,7 @@ export default function ShopsTab({
                                   hàng (0)
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-bold bg-[#EAF7F3] text-[#184A38] ras-tabular">
+                                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-bold bg-aqua-100 text-aqua-700 ras-tabular">
                                   <CheckCircle2 className="w-3.5 h-3.5" /> Tồn:{" "}
                                   {w.stockQty}
                                 </span>
@@ -238,7 +279,7 @@ export default function ShopsTab({
                               <button
                                 type="button"
                                 onClick={() => onRestockItem(w.sku, 5)}
-                                className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold transition cursor-pointer"
+                                className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold transition cursor-pointer"
                               >
                                 <PackagePlus className="w-3.5 h-3.5" /> +5
                               </button>

@@ -66,22 +66,31 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
     simResult.series[simResult.series.length - 1];
 
   return (
-    <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
-      <div className="lg:col-span-5 ras-card rounded-3xl p-5 space-y-4">
+    <div className="m-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto md:mx-[18px] md:my-3.5 lg:grid-cols-12 text-xs">
+      <div className="lg:col-span-5 min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-4 md:p-5 space-y-4">
         <div>
-          <h2 className="text-base font-extrabold text-[#11241D]">
-            Nhập Thông Số & Chạy Thử Mô Phỏng Nước Ngọt
+          <h2 className="text-lg font-bold tracking-tight text-aqua-950">
+            Mô phỏng vận hành
           </h2>
           <p className="text-slate-500">
-            Thiết lập điều kiện nước ngọt (0‰), kịch bản sự cố và bấm{" "}
-            <strong>Chạy thử</strong> để quan sát biến thiên theo thời gian
+            {activeModel.name} · Nước ngọt (0‰)
           </p>
+        </div>
+
+        <div
+          role="note"
+          className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 leading-relaxed"
+        >
+          <strong className="block">Dữ liệu minh họa</strong>
+          Đường cong được dựng sẵn theo từng kịch bản, gần như không phụ thuộc
+          bản thiết kế, và ô pH chưa ảnh hưởng đến kết quả. Khi mất điện thật, oxy
+          có thể tụt nhanh hơn biểu đồ. Không dùng để quyết định vận hành.
         </div>
 
         <div className="space-y-3.5">
           <div>
             <label className="block font-bold text-slate-700 mb-1.5">
-              1. Chọn Kịch bản Vận hành / Sự cố kiểm thử
+              Kịch bản vận hành
             </label>
             <select
               value={scenario}
@@ -90,7 +99,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 setSimStepIndex(0);
               }}
               aria-label="Chọn kịch bản"
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5 font-bold text-[#184A38]"
+              className="w-full rounded-md bg-aqua-50 border border-aqua-line px-3.5 py-2.5 font-bold text-aqua-700"
             >
               {(Object.keys(SCENARIO_LABELS) as SimulationScenario[]).map(
                 (sc) => (
@@ -111,7 +120,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 value={simDurationMin}
                 onChange={(e) => setSimDurationMin(Number(e.target.value))}
                 aria-label="Thời gian mô phỏng"
-                className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3 py-2 font-mono font-bold"
+                className="w-full rounded-md bg-aqua-50 border border-aqua-line px-3 py-2 font-mono font-bold"
               >
                 <option value={60}>60 phút (1 giờ)</option>
                 <option value={120}>120 phút (2 giờ)</option>
@@ -128,7 +137,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 value={simSpeed}
                 onChange={(e) => setSimSpeed(Number(e.target.value))}
                 aria-label="Tốc độ mô phỏng"
-                className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3 py-2 font-mono font-bold"
+                className="w-full rounded-md bg-aqua-50 border border-aqua-line px-3 py-2 font-mono font-bold"
               >
                 <option value={1}>1x (Bình thường)</option>
                 <option value={2}>2x (Nhanh gấp đôi)</option>
@@ -140,14 +149,14 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 Nhiệt độ nước ngọt (°C)
               </label>
-              <input
+              <input aria-label="Nhiệt độ nước ngọt (°C)"
                 type="number"
                 step={0.5}
                 min={18}
                 max={36}
                 value={simWaterTempC}
                 onChange={(e) => setSimWaterTempC(Number(e.target.value))}
-                className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2 font-mono font-bold"
+                className="w-full rounded-md bg-aqua-50 border border-aqua-line px-3.5 py-2 font-mono font-bold"
               />
             </div>
 
@@ -155,11 +164,11 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 Môi trường nước
               </label>
-              <input
+              <input aria-label="Môi trường nước"
                 type="text"
                 disabled
                 value="Nước ngọt (0‰)"
-                className="w-full rounded-2xl bg-[#EAF7F3] border border-[#2EB89A]/30 px-3.5 py-2 font-bold text-[#184A38]"
+                className="w-full rounded-md bg-aqua-100 border border-aqua-600/30 px-3.5 py-2 font-bold text-aqua-700"
               />
             </div>
 
@@ -167,14 +176,14 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 DO ban đầu (mg/L)
               </label>
-              <input
+              <input aria-label="DO ban đầu (mg/L)"
                 type="number"
                 step={0.1}
                 min={3}
                 max={9}
                 value={simInitialDoMgL}
                 onChange={(e) => setSimInitialDoMgL(Number(e.target.value))}
-                className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2 font-mono font-bold"
+                className="w-full rounded-md bg-aqua-50 border border-aqua-line px-3.5 py-2 font-mono font-bold"
               />
             </div>
 
@@ -182,14 +191,14 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 Độ pH nước ngọt
               </label>
-              <input
+              <input aria-label="Độ pH nước ngọt"
                 type="number"
                 step={0.1}
                 min={6.0}
                 max={8.5}
                 value={simInitialPh}
                 onChange={(e) => setSimInitialPh(Number(e.target.value))}
-                className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2 font-mono font-bold"
+                className="w-full rounded-md bg-aqua-50 border border-aqua-line px-3.5 py-2 font-mono font-bold"
               />
             </div>
           </div>
@@ -203,7 +212,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 }
                 setIsSimRunning((v) => !v);
               }}
-              className="flex-1 py-3 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+              className="flex-1 py-3 rounded-md bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold flex items-center justify-center gap-2 transition cursor-pointer"
             >
               {isSimRunning ? (
                 <>
@@ -222,14 +231,14 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 setIsSimRunning(false);
                 setSimStepIndex(0);
               }}
-              className="px-4 py-3 rounded-full bg-[#F5F8F7] hover:bg-slate-200 border border-[#E5ECE9] text-slate-700 font-bold flex items-center gap-1 cursor-pointer"
+              className="px-4 py-3 rounded-full bg-aqua-50 hover:bg-slate-200 border border-aqua-line text-slate-700 font-bold flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Đặt lại (0p)
             </button>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#E5ECE9] space-y-1.5">
-            <div className="flex justify-between font-bold text-[#184A38] ras-tabular">
+          <div className="p-3.5 rounded-md bg-aqua-50 border border-aqua-line space-y-1.5">
+            <div className="flex justify-between font-bold text-aqua-700 ras-tabular">
               <span>
                 Mốc thời gian đang quan sát: Phút thứ {currentSimPoint.minute} /{" "}
                 {simDurationMin} phút
@@ -240,6 +249,8 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
             </div>
             <input
               type="range"
+              aria-label="Mốc thời gian mô phỏng"
+              aria-valuetext={`Phút thứ ${currentSimPoint.minute}`}
               min={0}
               max={simResult.series.length - 1}
               value={simStepIndex}
@@ -247,40 +258,39 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 setIsSimRunning(false);
                 setSimStepIndex(Number(e.target.value));
               }}
-              className="w-full accent-[#184A38] cursor-pointer"
+              className="w-full accent-aqua-700 cursor-pointer"
             />
           </div>
         </div>
       </div>
 
-      <div className="lg:col-span-7 ras-card rounded-3xl p-5 space-y-4 flex flex-col justify-between">
+      <div className="lg:col-span-7 min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-4 md:p-5 space-y-4 flex flex-col justify-between">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-extrabold text-sm text-[#11241D]">
-              Biểu đồ Diễn biến Chất lượng Nước Ngọt theo Thời gian (t ={" "}
-              {currentSimPoint.minute} phút)
+            <div className="font-extrabold text-sm text-aqua-950">
+              Chất lượng nước ở phút {currentSimPoint.minute}
             </div>
             <span
               className={`px-3 py-1 rounded-full font-bold text-[11px] ${
                 currentSimPoint.doMgL >= 5.0 && currentSimPoint.tanMgL <= 1.0
-                  ? "bg-[#EAF7F3] text-[#184A38]"
+                  ? "bg-aqua-100 text-aqua-700"
                   : "bg-red-50 text-red-600"
               }`}
             >
               {currentSimPoint.doMgL >= 5.0 && currentSimPoint.tanMgL <= 1.0
-                ? "Hệ thống An toàn tại mốc này"
-                : "Cảnh báo vượt ngưỡng nguy hiểm!"}
+                ? "Trong ngưỡng (minh họa)"
+                : "Vượt ngưỡng (minh họa)"}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-4 rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] space-y-2">
+            <div className="p-4 rounded-md bg-aqua-50 border border-aqua-line space-y-2">
               <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide">
                 Oxy Hòa Tan (DO)
               </div>
               <div
                 className={`text-xl font-mono font-extrabold ras-tabular ${
-                  currentSimPoint.doMgL < 4.5 ? "text-red-600" : "text-[#184A38]"
+                  currentSimPoint.doMgL < 4.5 ? "text-red-600" : "text-aqua-700"
                 }`}
               >
                 {currentSimPoint.doMgL} mg/L
@@ -288,7 +298,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    currentSimPoint.doMgL < 4.5 ? "bg-red-500" : "bg-[#2EB89A]"
+                    currentSimPoint.doMgL < 4.5 ? "bg-red-500" : "bg-aqua-600"
                   }`}
                   style={{
                     width: `${Math.min(100, (currentSimPoint.doMgL / 9) * 100)}%`,
@@ -300,7 +310,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] space-y-2">
+            <div className="p-4 rounded-md bg-aqua-50 border border-aqua-line space-y-2">
               <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide">
                 Đạm Amoni (TAN-N)
               </div>
@@ -308,7 +318,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                 className={`text-xl font-mono font-extrabold ras-tabular ${
                   currentSimPoint.tanMgL > 1.0
                     ? "text-amber-600"
-                    : "text-[#184A38]"
+                    : "text-aqua-700"
                 }`}
               >
                 {currentSimPoint.tanMgL} mg/L
@@ -316,7 +326,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    currentSimPoint.tanMgL > 1.0 ? "bg-amber-500" : "bg-[#2EB89A]"
+                    currentSimPoint.tanMgL > 1.0 ? "bg-amber-500" : "bg-aqua-600"
                   }`}
                   style={{
                     width: `${Math.min(100, (currentSimPoint.tanMgL / 2) * 100)}%`,
@@ -328,17 +338,17 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] space-y-2">
+            <div className="p-4 rounded-md bg-aqua-50 border border-aqua-line space-y-2">
               <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide">
                 Chất rắn lơ lửng (TSS)
               </div>
-              <div className="text-xl font-mono font-extrabold text-[#0F1E18] ras-tabular">
+              <div className="text-xl font-mono font-extrabold text-aqua-950 ras-tabular">
                 {currentSimPoint.tssMgL} mg/L
               </div>
               <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    currentSimPoint.tssMgL > 25 ? "bg-amber-500" : "bg-[#184A38]"
+                    currentSimPoint.tssMgL > 25 ? "bg-amber-500" : "bg-aqua-700"
                   }`}
                   style={{
                     width: `${Math.min(100, (currentSimPoint.tssMgL / 40) * 100)}%`,
@@ -350,7 +360,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] space-y-2">
+            <div className="p-4 rounded-md bg-aqua-50 border border-aqua-line space-y-2">
               <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide">
                 Mực nước Bể nuôi
               </div>
@@ -371,11 +381,11 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
             </div>
           </div>
 
-          <div className="bg-[#132A23] text-white rounded-3xl p-5 space-y-3">
+          <div className="bg-aqua-950 text-white rounded-lg p-5 space-y-3">
             <div className="flex items-center justify-between text-[11px]">
               <div className="flex items-center gap-4">
-                <span className="flex items-center gap-1.5 text-[#2EB89A] font-bold">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#2EB89A]" />
+                <span className="flex items-center gap-1.5 text-aqua-300 font-bold">
+                  <span className="w-2.5 h-2.5 rounded-full bg-aqua-300" />
                   Đường cong DO (mg/L)
                 </span>
                 <span className="flex items-center gap-1.5 text-amber-400 font-bold">
@@ -383,7 +393,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
                   Đường cong TAN (mg/L × 4)
                 </span>
               </div>
-              <span className="font-mono text-emerald-200">
+              <span className="font-mono text-aqua-200">
                 Nước ngọt 0‰ • Nhiệt độ: {simWaterTempC}°C • pH: {simInitialPh}
               </span>
             </div>
@@ -402,7 +412,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               ))}
               <polyline
                 fill="none"
-                stroke="rgba(46,184,154,0.25)"
+                stroke="var(--color-aqua-300)" strokeOpacity={0.25}
                 strokeWidth={2}
                 points={simResult.series
                   .map(
@@ -415,7 +425,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               />
               <polyline
                 fill="none"
-                stroke="#2EB89A"
+                stroke="var(--color-aqua-300)"
                 strokeWidth={3.5}
                 points={simResult.series
                   .slice(0, simStepIndex + 1)
@@ -456,12 +466,12 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
 
         <div className="space-y-1.5">
           <div className="font-bold text-slate-700">
-            Nhật ký phân tích mô phỏng tự động:
+            Nhận xét theo kịch bản (dữ liệu minh họa):
           </div>
           {simResult.alerts.map((al, i) => (
             <div
               key={i}
-              className="px-3.5 py-2 rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] text-slate-700 font-medium"
+              className="px-3.5 py-2 rounded-md bg-aqua-50 border border-aqua-line text-slate-700 font-medium"
             >
               • {al}
             </div>

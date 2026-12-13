@@ -9,6 +9,10 @@ interface AiVersionsTabProps {
   blockingCount: number;
   releases: ReleasedVersion[];
   canRelease: boolean;
+  nextReleaseTag: string;
+  warningNotes: Record<string, string>;
+  unjustifiedWarnings: number;
+  onUpdateWarningNote: (findingId: string, note: string) => void;
   onAutoFixBlocking: () => void;
   onReleaseVersion: () => void;
 }
@@ -18,6 +22,10 @@ export default function AiVersionsTab({
   blockingCount,
   releases,
   canRelease,
+  nextReleaseTag,
+  warningNotes,
+  unjustifiedWarnings,
+  onUpdateWarningNote,
   onAutoFixBlocking,
   onReleaseVersion,
 }: AiVersionsTabProps) {
@@ -26,25 +34,26 @@ export default function AiVersionsTab({
   );
 
   return (
-    <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
-      <div className="lg:col-span-6 ras-card rounded-3xl p-5 space-y-3">
-        <div className="flex items-center justify-between">
+    <div className="m-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto md:mx-[18px] md:my-3.5 lg:grid-cols-12 text-xs">
+      <div className="lg:col-span-6 min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-4 md:p-5 space-y-3">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <div>
-            <h2 className="text-base font-extrabold text-[#11241D]">
-              Kết quả Kiểm định AI Design Verifier ({findings.length})
+            <h2 className="text-lg font-bold tracking-tight text-aqua-950">
+              Kiểm định thiết kế ({findings.length})
             </h2>
-            <p className="text-slate-400">
-              Bấm vào từng mục để mở bằng chứng kỹ thuật & gợi ý sửa
+            <p className="text-slate-600">
+              Bấm vào từng mục để mở bằng chứng kỹ thuật & gợi ý sửa. Mỗi cảnh
+              báo cần một giải trình trước khi phát hành.
             </p>
           </div>
           {blockingCount > 0 && (
             <button
               type="button"
               onClick={onAutoFixBlocking}
-              className="px-4 py-1.5 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-4 py-1.5 rounded-md bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Wrench className="w-3.5 h-3.5" /> Tự động sửa {blockingCount} lỗi
-              chặn
+              <Wrench className="w-3.5 h-3.5" aria-hidden /> Xem đề xuất sửa{" "}
+              {blockingCount} lỗi chặn
             </button>
           )}
         </div>
@@ -55,22 +64,31 @@ export default function AiVersionsTab({
             return (
               <div
                 key={f.id}
-                className={`rounded-2xl border overflow-hidden ${
+                className={`rounded-md border overflow-hidden ${
                   f.severity === "blocking"
                     ? "bg-red-50/60 border-red-200 text-red-950"
-                    : "bg-[#F8FAF9] border-[#E5ECE9] text-slate-700"
+                    : "bg-aqua-50 border-aqua-line text-slate-700"
                 }`}
               >
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setExpandedFindingId(isOpen ? null : f.id)}
-                  className="w-full p-3.5 flex items-center justify-between text-left font-bold cursor-pointer"
+                  className="w-full p-3.5 flex flex-wrap gap-2 items-center justify-between text-left font-bold cursor-pointer"
                 >
                   <span>
                     [{f.code}] {f.title}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="uppercase text-[10px]">{f.severity}</span>
+                    <span className="text-[11px]">
+                      {f.severity === "blocking"
+                        ? "Lỗi chặn"
+                        : f.severity === "warning"
+                          ? (warningNotes[f.id] ?? "").trim().length >= 10
+                            ? "Cảnh báo · đã giải trình"
+                            : "Cảnh báo · cần giải trình"
+                          : "Thông tin"}
+                    </span>
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4" />
                     ) : (
@@ -83,9 +101,27 @@ export default function AiVersionsTab({
                     <p>
                       <strong>Bằng chứng:</strong> {f.evidence}
                     </p>
-                    <p className="text-[#184A38] font-semibold">
+                    <p className="text-aqua-700 font-semibold">
                       <strong>Gợi ý AI:</strong> {f.suggestionText}
                     </p>
+                  </div>
+                )}
+                {f.severity === "warning" && (
+                  <div className="px-3.5 pb-3.5 pt-2 bg-white border-t border-slate-200/60 space-y-1">
+                    <label
+                      htmlFor={`note-${f.id}`}
+                      className="block font-bold text-slate-700"
+                    >
+                      Giải trình khi chấp nhận cảnh báo (ít nhất 10 ký tự)
+                    </label>
+                    <textarea
+                      id={`note-${f.id}`}
+                      rows={2}
+                      value={warningNotes[f.id] ?? ""}
+                      onChange={(e) => onUpdateWarningNote(f.id, e.target.value)}
+                      placeholder="Ví dụ: Trang trại có máy phát 5 kVA tự khởi động khi mất điện."
+                      className="w-full rounded-xl bg-[#F8FAF9] border border-[#E5ECE9] px-3 py-2 text-slate-800"
+                    />
                   </div>
                 )}
               </div>
@@ -94,33 +130,40 @@ export default function AiVersionsTab({
         </div>
       </div>
 
-      <div className="lg:col-span-6 ras-card rounded-3xl p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-[#11241D]">
-            Các Phiên bản Final đã gửi Customer ({releases.length})
+      <div className="lg:col-span-6 min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-4 md:p-5 space-y-3">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
+          <h2 className="text-lg font-bold tracking-tight text-aqua-950">
+            Phiên bản đã gửi khách hàng ({releases.length})
           </h2>
           <button
             type="button"
             disabled={!canRelease}
             onClick={onReleaseVersion}
-            className="px-4 py-1.5 rounded-full bg-[#184A38] hover:bg-[#12382B] disabled:bg-slate-200 text-white font-bold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-4 py-1.5 rounded-md bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 disabled:text-slate-600 disabled:cursor-not-allowed text-aqua-950 font-bold flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Rocket className="w-3.5 h-3.5" /> Phát hành Bản A
-            {releases.length + 1}
+            <Rocket className="w-3.5 h-3.5" aria-hidden /> Phát hành Bản{" "}
+            {nextReleaseTag}
           </button>
         </div>
+        {!canRelease && (
+          <p className="text-red-800 font-semibold">
+            {blockingCount > 0
+              ? `Chưa phát hành được: còn ${blockingCount} lỗi chặn.`
+              : `Chưa phát hành được: còn ${unjustifiedWarnings} cảnh báo chưa có giải trình.`}
+          </p>
+        )}
 
         <div className="space-y-2.5">
           {releases.map((rel) => (
             <div
               key={rel.id}
-              className="p-4 rounded-2xl bg-[#F8FAF9] border border-[#E5ECE9] space-y-1.5 leading-relaxed"
+              className="p-4 rounded-md bg-aqua-50 border border-aqua-line space-y-1.5 leading-relaxed"
             >
-              <div className="flex justify-between font-bold text-[#184A38]">
+              <div className="flex justify-between font-bold text-aqua-700">
                 <span>
                   Bản {rel.versionTag} • Yêu cầu {rel.requestId}
                 </span>
-                <span className="text-slate-400">{rel.releasedAt}</span>
+                <span className="text-slate-600">{rel.releasedAt}</span>
               </div>
               <p className="text-slate-700">{rel.problemSolvedSummary}</p>
             </div>
