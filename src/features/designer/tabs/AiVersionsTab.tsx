@@ -9,6 +9,7 @@ interface AiVersionsTabProps {
   blockingCount: number;
   releases: ReleasedVersion[];
   canRelease: boolean;
+  nextReleaseTag: string;
   onAutoFixBlocking: () => void;
   onReleaseVersion: () => void;
 }
@@ -18,6 +19,7 @@ export default function AiVersionsTab({
   blockingCount,
   releases,
   canRelease,
+  nextReleaseTag,
   onAutoFixBlocking,
   onReleaseVersion,
 }: AiVersionsTabProps) {
@@ -106,8 +108,8 @@ export default function AiVersionsTab({
             onClick={onReleaseVersion}
             className="px-4 py-1.5 rounded-md bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 text-aqua-950 font-bold flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Rocket className="w-3.5 h-3.5" /> Phát hành Bản A
-            {releases.length + 1}
+            <Rocket className="w-3.5 h-3.5" /> Phát hành Bản{" "}
+            {nextReleaseTag}
           </button>
         </div>
 

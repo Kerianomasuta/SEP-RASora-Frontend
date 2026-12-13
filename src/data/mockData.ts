@@ -1,4 +1,4 @@
-import {
+import type {
   AppNotification,
   ConsultationRequest,
   EquipmentCatalogItem,
@@ -298,7 +298,7 @@ export const INITIAL_MODELS: RasModel[] = [
         length: 1.1,
         height: 1.15,
         waterLevel: 0.85,
-        elevation: 0.1,
+        elevation: 0.35,
         rotation: 0,
         powerW: 370,
         unitPrice: 28500000,
@@ -365,7 +365,7 @@ export const INITIAL_MODELS: RasModel[] = [
         length: 0.95,
         height: 2.2,
         waterLevel: 0.4,
-        elevation: 0.35,
+        elevation: 1.05,
         rotation: 0,
         powerW: 180,
         unitPrice: 9200000,
@@ -404,7 +404,7 @@ export const INITIAL_MODELS: RasModel[] = [
   },
   {
     id: "model-draft-2",
-    name: "Nháp • Cá Lăng Nha Nước Ngọt 18m³",
+    name: "Nháp • Cá Lăng Nha Nước Ngọt 7m³",
     ownerName: "Nguyễn Trung Kiên",
     status: "draft",
     updatedAt: "12/11/2026 17:10",
@@ -494,7 +494,7 @@ export const INITIAL_REQUESTS: ConsultationRequest[] = [
     no2EstimateKgDay: 0.068,
     no3EstimateKgDay: 0.228,
     aiTechnicalBrief:
-      "380kg Cá Chình Bông (Nước ngọt 0‰) sinh ~0.228 kg TAN-N/ngày (NO₂ ~0.068 kg, NO₃ ~0.228 kg). Cần tối thiểu 10.9m³ bể nuôi + 1.1m³ giá thể MBBR K1.",
+      "380kg Cá Chình Bông (Nước ngọt 0‰) sinh ~0.228 kg TAN-N/ngày (NO₂ ~0.068 kg, NO₃ ~0.228 kg). Cần tối thiểu 10.9m³ bể nuôi + 0.7m³ giá thể MBBR K1.",
     status: "released",
     claimedByDesigner: "Nguyễn Trung Kiên",
     specLocked: true,
@@ -725,9 +725,9 @@ export const INITIAL_RELEASES: ReleasedVersion[] = [
     releasedAt: "12/11/2026 19:50",
     designerName: "Nguyễn Trung Kiên",
     problemSolvedSummary:
-      "Hệ thống RAS nước ngọt 100%: nâng cao độ đáy 2 bể nuôi +0.25m theo thực tế, tách 92% phân cá qua Drum Filter và khử khí CO₂ ổn định DO > 6.2 mg/L.",
+      "Hệ thống RAS nước ngọt 100%: nâng cao độ đáy 2 bể nuôi +0.25m theo thực tế, tách phân cá qua bể lắng và Drum Filter, khử khí CO₂ trước khi nước tự chảy về bể.",
     qualitySummary:
-      "AI Design Verifier: 0 lỗi chặn, cân bằng nước 0.4%, đạt 6/6 kịch bản sự cố.",
+      "AI Design Verifier: 0 lỗi chặn, 1 cảnh báo mất điện đã có phương án UPS.",
     acceptedWarnings: ["Đã trang bị UPS 1500W tại site khách hàng."],
     policyAccepted: false,
     status: "pending_review",
@@ -764,17 +764,18 @@ export const INITIAL_ORDERS: OrderRecord[] = [
   },
   {
     id: "ORD-RAS-8822",
+    requestId: "REQ-2026-01",
     customerName: "Trần Minh Quân",
     recipientName: "Trần Minh Quân",
     phone: "0908 552 119",
-    versionTag: "A2",
+    versionTag: "A1",
     items: [
       { sku: "SKU-DRUM-30", name: "Lọc trống Drum Filter Inox 30m³/h", qty: 1, unitPrice: 28500000 },
       { sku: "SKU-BIO-K1", name: "Bể lọc vi sinh MBBR + Kaldnes K1", qty: 1, unitPrice: 12900000 },
     ],
-    designBalanceDue: 3000000,
+    designBalanceDue: 0,
     componentsTotal: 41400000,
-    totalAmount: 44400000,
+    totalAmount: 41400000,
     paymentGateway: "PayOS",
     deliveryMethod: "shipping",
     address: "Xã Tân Thạnh Đông, H. Củ Chi, TP.HCM",
@@ -785,7 +786,7 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     shipperName: "Lê Văn Tùng (Xe tải 2.5T)",
     shipperPhone: "0912 334 556",
     trackingCode: "VN-RAS-88104",
-    createdAt: "12/11/2026 15:40",
+    createdAt: "12/11/2026 09:40",
   },
 ];
 

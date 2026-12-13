@@ -45,10 +45,12 @@ export default function Canvas2D({
   fullBleed = false,
 }: Canvas2DProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [manualZoom, setZoom] = useState<number | null>(null);
-  const [fitZoom, setFitZoom] = useState(1);
-  const zoom = manualZoom ?? fitZoom;
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const [paneSize, setPaneSize] = useState<{ w: number; h: number } | null>(
+    null
+  );
+  // 1 = the whole floor plan fits the pane.
+  const [zoom, setZoom] = useState(1);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ dx: 0, dy: 0 });
   const [toolMode, setToolMode] = useState<"select" | "connect">("select");
@@ -63,32 +65,45 @@ export default function Canvas2D({
   const canvasHeightPx = model.floorLengthM * PIXELS_PER_METER;
 
   useEffect(() => {
-    const scroller = scrollRef.current;
-    if (!scroller || readOnly) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) {
-        setFitZoom(Math.min(1, width / canvasWidthPx, Math.max(1, height - 78) / canvasHeightPx));
-      }
-    });
-    observer.observe(scroller);
+    const pane = paneRef.current;
+    if (!pane) return;
+    const observer = new ResizeObserver(() =>
+      setPaneSize({ w: pane.clientWidth, h: pane.clientHeight })
+    );
+    observer.observe(pane);
     return () => observer.disconnect();
-  }, [readOnly, canvasWidthPx, canvasHeightPx]);
+  }, []);
 
+  const panePadding = fullBleed ? 104 : 56;
+  const fitScale = paneSize
+    ? Math.max(
+        0.25,
+        Math.min(
+          (paneSize.w - panePadding) / canvasWidthPx,
+          (paneSize.h - panePadding) / canvasHeightPx
+        )
+      )
+    : 1;
+  const scale = fitScale * zoom;
+
+  // Uses the matrix the browser actually draws with, so the result stays right
+  // whatever size the SVG ends up on screen.
   const clientToMeter = (clientX: number, clientY: number) => {
-    if (!svgRef.current) return { x: 2, y: 2 };
-    const rect = svgRef.current.getBoundingClientRect();
-    const rawX = ((clientX - rect.left) / rect.width) * model.floorWidthM;
-    const rawY = ((clientY - rect.top) / rect.height) * model.floorLengthM;
+    const matrix = svgRef.current?.getScreenCTM();
+    if (!matrix) return { x: 2, y: 2 };
+    const pt = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    return { x: pt.x / PIXELS_PER_METER, y: pt.y / PIXELS_PER_METER };
+  };
+
+  // Rounds to 0.1 m and keeps a margin (metres) between the point and the walls.
+  const placeOnFloor = (x: number, y: number, marginX: number, marginY: number) => {
+    const fit = (value: number, size: number, margin: number) =>
+      margin * 2 >= size
+        ? size / 2
+        : Math.max(margin, Math.min(size - margin, Math.round(value * 10) / 10));
     return {
-      x:
-        Math.round(
-          Math.max(0.8, Math.min(model.floorWidthM - 0.8, rawX)) * 10
-        ) / 10,
-      y:
-        Math.round(
-          Math.max(0.8, Math.min(model.floorLengthM - 0.8, rawY)) * 10
-        ) / 10,
+      x: fit(x, model.floorWidthM, marginX),
+      y: fit(y, model.floorLengthM, marginY),
     };
   };
 
@@ -114,6 +129,8 @@ export default function Canvas2D({
 
     onSelect(eq.id);
     const pt = clientToMeter(e.clientX, e.clientY);
+    // Keeps the drag alive when the pointer leaves the drawing.
+    e.currentTarget.setPointerCapture(e.pointerId);
     setDraggingId(eq.id);
     setDragOffset({ dx: pt.x - eq.x, dy: pt.y - eq.y });
   };
@@ -121,12 +138,17 @@ export default function Canvas2D({
   const handlePointerMove = (e: React.PointerEvent) => {
     const pt = clientToMeter(e.clientX, e.clientY);
     setCursorPos(pt);
-    if (draggingId && !readOnly) {
-      onMoveEquipment(
-        draggingId,
-        Math.round((pt.x - dragOffset.dx) * 10) / 10,
-        Math.round((pt.y - dragOffset.dy) * 10) / 10
+    const dragged = model.equipments.find((eq) => eq.id === draggingId);
+    if (dragged && !readOnly) {
+      const next = placeOnFloor(
+        pt.x - dragOffset.dx,
+        pt.y - dragOffset.dy,
+        dragged.width / 2,
+        dragged.length / 2
       );
+      if (next.x !== dragged.x || next.y !== dragged.y) {
+        onMoveEquipment(dragged.id, next.x, next.y);
+      }
     }
   };
 
@@ -138,7 +160,14 @@ export default function Canvas2D({
       "application/ras-equipment"
     ) as EquipmentType;
     if (!eqType) return;
-    const pt = clientToMeter(e.clientX, e.clientY);
+    const cat = EQUIPMENT_CATALOG.find((c) => c.type === eqType);
+    const raw = clientToMeter(e.clientX, e.clientY);
+    const pt = placeOnFloor(
+      raw.x,
+      raw.y,
+      (cat?.defaultWidth ?? 1.6) / 2,
+      (cat?.defaultLength ?? 1.6) / 2
+    );
     onDropNewEquipment(eqType, pt.x, pt.y);
   };
 
@@ -153,6 +182,7 @@ export default function Canvas2D({
 
   return (
     <div
+      ref={paneRef}
       className={`relative w-full h-full flex flex-col overflow-hidden select-none ${
         fullBleed ? "bg-white cad-grid" : "bg-aqua-50"
       }`}
@@ -230,7 +260,7 @@ export default function Canvas2D({
         <button
           type="button"
           onClick={() =>
-            setZoom(Math.max(Math.min(0.5, fitZoom), Number((zoom - 0.1).toFixed(2))))
+            setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))
           }
           title="Thu nhỏ"
           className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
@@ -243,7 +273,7 @@ export default function Canvas2D({
         <button
           type="button"
           onClick={() =>
-            setZoom(Math.min(2, Number((zoom + 0.1).toFixed(2))))
+            setZoom((z) => Math.min(3, Number((z + 0.1).toFixed(2))))
           }
           title="Phóng to"
           className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
@@ -253,7 +283,7 @@ export default function Canvas2D({
         <button
           type="button"
           onClick={() => setZoom(1)}
-          title="Về tỷ lệ 100%"
+          title="Vừa khung nhìn"
           className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5" />
@@ -262,8 +292,8 @@ export default function Canvas2D({
 
       {/* Draw.io-style Whiteboard Canvas Surface */}
       <div
-        ref={scrollRef}
-        className={`plan-scroll flex-1 overflow-auto flex items-center justify-center ${
+        ref={paneRef}
+        className={`plan-scroll flex-1 overflow-auto flex ${
           fullBleed ? "p-12" : "p-6"
         }`}
         onDragOver={(e) => {
@@ -276,7 +306,7 @@ export default function Canvas2D({
         onDrop={handleDrop}
       >
         <div
-          className={`relative transition-all ${
+          className={`relative m-auto shrink-0 ${
             fullBleed
               ? `rounded-2xl bg-white/85 border-2 border-dashed ${
                   isDragOver
@@ -290,8 +320,8 @@ export default function Canvas2D({
                 }`
           }`}
           style={{
-            width: canvasWidthPx * zoom,
-            height: canvasHeightPx * zoom,
+            width: canvasWidthPx * scale,
+            height: canvasHeightPx * scale,
           }}
         >
           {/* Floor boundary dimension label (Draw.io page tag) */}
@@ -309,6 +339,7 @@ export default function Canvas2D({
             }`}
             onPointerMove={handlePointerMove}
             onPointerUp={() => setDraggingId(null)}
+            onPointerCancel={() => setDraggingId(null)}
             onClick={() => {
               if (toolMode === "select") onSelect(null);
             }}
@@ -429,7 +460,8 @@ export default function Canvas2D({
                   key={eq.id}
                   transform={`translate(${cx}, ${cy})`}
                   onPointerDown={(e) => handlePointerDownEquipment(e, eq)}
-                  className="cursor-pointer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="cursor-pointer touch-none"
                 >
                   {(isSelected || isConnectSource || hasBlocking) &&
                     (isRound ? (
