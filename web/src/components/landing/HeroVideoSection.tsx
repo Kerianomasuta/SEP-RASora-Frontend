@@ -98,7 +98,7 @@ export default function HeroVideoSection() {
           {/* Crop the baked-in titles and display the same cues below the fixed navbar. */}
           <video
             ref={preview}
-            src={film.previewSrc}
+            src={film.mp4Src}
             poster={film.posterSrc}
             preload="metadata"
             autoPlay={previewEnabled && inView && !open && !previewFailed}
@@ -109,7 +109,7 @@ export default function HeroVideoSection() {
             onPlaying={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onError={() => setPreviewFailed(true)}
-            className="absolute inset-x-0 bottom-0 h-[146%] w-full object-cover object-bottom"
+            className="absolute inset-x-0 bottom-0 h-[135%] w-full object-cover object-bottom"
           >
             <track
               ref={scene.captions}
@@ -119,7 +119,7 @@ export default function HeroVideoSection() {
               default
             />
           </video>
-          <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-aqua-950/95 via-aqua-950/80 to-transparent px-4 pt-20 pb-12 text-white sm:px-8 lg:px-11">
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-aqua-950/85 via-aqua-950/55 to-transparent px-4 pt-20 pb-10 text-white sm:px-8 lg:px-11">
             <div className="max-w-4xl whitespace-pre-line pr-12 text-sm leading-relaxed first-line:text-xl first-line:font-bold sm:text-lg sm:first-line:text-3xl">
               {scene.caption}
             </div>
@@ -136,7 +136,7 @@ export default function HeroVideoSection() {
           )}
         </div>
 
-        <div className="pointer-events-none flex flex-col gap-5 p-5 text-white sm:absolute sm:inset-x-0 sm:bottom-0 sm:flex-row sm:items-end sm:justify-between sm:bg-gradient-to-t sm:from-aqua-950/95 sm:via-aqua-950/65 sm:to-transparent sm:px-8 sm:pb-8 sm:pt-24 lg:px-11 lg:pb-10">
+        <div className="pointer-events-none flex flex-col gap-5 p-5 text-white sm:absolute sm:inset-x-0 sm:bottom-0 sm:flex-row sm:items-end sm:justify-between sm:bg-gradient-to-t sm:from-aqua-950/85 sm:via-aqua-950/45 sm:to-transparent sm:px-8 sm:pb-8 sm:pt-20 lg:px-11 lg:pb-10">
           <div>
             <h1
               id="ras-film-heading"

@@ -7,3 +7,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Frontend Feature-Based Architecture Rule
+
+Before writing or modifying any frontend code (API integration, state management, or UI components) under `web/`, **always read and follow `web/README.md`** (Feature-Based Architecture & AI Coding Guidelines):
+- Keep `web/src/app/` strictly for routing.
+- Place feature logic, API calls (`api/`), hooks (`hooks/`), types (`types/`), and feature UI (`components/`, `tabs/`) inside `web/src/features/<feature>/`.
+- Route all HTTP calls through `web/src/lib/api/client.ts` (never raw `fetch()` inside UI components).
+- Run `npx tsc --noEmit` and `npm test` inside `web/` to verify changes.

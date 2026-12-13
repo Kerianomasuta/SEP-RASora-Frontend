@@ -7,16 +7,19 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const OUTPUT = path.join(ROOT, "public/images/equipment");
+const WEB = path.join(ROOT, "web");
+const requireFromWeb = createRequire(path.join(WEB, "package.json"));
+const ts = requireFromWeb("typescript");
+const OUTPUT = path.join(WEB, "public/images/equipment");
 
 const PAGE = `<!doctype html><meta charset="utf-8"><script type="importmap">
-{"imports":{"three":"/node_modules/three/build/three.module.js",
-"three/examples/jsm/":"/node_modules/three/examples/jsm/","@/":"/src/"}}
+{"imports":{"three":"/web/node_modules/three/build/three.module.js",
+"three/examples/jsm/":"/web/node_modules/three/examples/jsm/","@/":"/web/src/"}}
 </script><script type="module">
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";

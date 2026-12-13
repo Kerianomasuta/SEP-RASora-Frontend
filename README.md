@@ -20,7 +20,10 @@
 - [ ] Dựng bản web mẫu demo + mock data hoàn chỉnh theo UI/UX và nghiệp vụ RASora.
 
 ## Cấu trúc thư mục hiện tại
+- `design-system/` – Hệ thống thiết kế & tài liệu giao diện.
+- `docs/` – Tài liệu đặc tả (`PROJECT_SPEC.md`, `DOMAIN_GLOSSARY.md`) và sơ đồ hệ thống.
+- `web/` – Ứng dụng Web Frontend (Next.js, chạy mặc định tại cổng `5000`: `cd web && npm run dev`). Xem quy tắc kiến trúc Feature-Based & hướng dẫn gọi API/UI tại `web/README.md`.
+- `mobile/` – Thư mục dành cho ứng dụng Mobile (đang để trống).
+- `tools/` – Các script hỗ trợ render tài nguyên 3D / video.
 - `README.md` – Tổng quan dự án và tiến độ.
-- `docs/PROJECT_SPEC.md` – Đặc tả tổng hợp (Tác nhân, Mainflow, Mô-đun kỹ thuật, AI Design Verifier, Kho & Đơn hàng).
-- `docs/DOMAIN_GLOSSARY.md` – Thuật ngữ chuyên ngành RAS & mô hình thực thể (Entities) chuẩn bị cho mock data.
 

@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 FPS = 24
 PAGE = """<meta charset=utf-8><script type=importmap>
-{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+{"imports":{"three":"/web/node_modules/three/build/three.module.js","three/addons/":"/web/node_modules/three/examples/jsm/"}}
 </script><script type=module>
 import {frame,shots,width,height} from '/tools/ras-film/scene.mjs';
 const canvas=document.createElement('canvas');
@@ -111,7 +111,7 @@ def render(preview):
                     (preview / f"shot-{index+1}.jpg").write_bytes(jpg)
                 return
 
-            output = ROOT / "public/videos"
+            output = ROOT / "web/public/videos"
             output.mkdir(exist_ok=True)
             temp = Path(work)
             film = encode(temp / "ras-intro.mp4")
