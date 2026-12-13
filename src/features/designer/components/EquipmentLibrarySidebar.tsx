@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   ChevronDown,
-  Circle,
   Cylinder,
   Layers3,
   Plus,
@@ -112,8 +112,8 @@ export default function EquipmentLibrarySidebar({
                       key={item.type}
                       type="button"
                       draggable
-                      className={styles.item}
-                      title={`Thêm ${item.label}`}
+                      className={`${styles.item} group`}
+                      title={item.description}
                       onDragStart={(event) =>
                         event.dataTransfer.setData(
                           "application/ras-equipment",
@@ -122,16 +122,26 @@ export default function EquipmentLibrarySidebar({
                       }
                       onClick={() => onAddEquipment(item.type)}
                     >
-                      <Circle
-                        size={8}
-                        fill={item.accentColor}
-                        stroke={item.accentColor}
-                      />
-                      <span>
-                        <strong>{item.label}</strong>
+                      {/* Tinted with the colour the item has on the 2D plan.
+                          Pictures come from tools/equipment-thumbs. */}
+                      <span
+                        className="w-12 h-10 p-1 rounded-lg shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: `${item.accentColor}1F` }}
+                      >
+                        <Image
+                          src={`/images/equipment/${item.type}.webp`}
+                          alt=""
+                          width={48}
+                          height={40}
+                          draggable={false}
+                          className="w-full h-full object-contain group-hover:scale-110 motion-reduce:transform-none transition-transform"
+                        />
+                      </span>
+                      <span className="min-w-0">
+                        <strong className="line-clamp-2">{item.label}</strong>
                         <small>{item.defaultCapacity}</small>
                       </span>
-                      <Plus size={13} className="ml-auto text-slate-500" />
+                      <Plus size={13} className="ml-auto shrink-0 text-slate-500" />
                     </button>
                   )
                 )}
