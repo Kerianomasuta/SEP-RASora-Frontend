@@ -67,14 +67,14 @@ export default function CreateRequestTab({
         }}
         className="lg:col-span-7 ras-card rounded-3xl p-6 space-y-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2EAE7]">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F1E18]">
-            <span className="w-8 h-8 rounded-xl bg-[#EAF7F3] text-[#184A38] flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-[#2EB89A]" />
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-aqua-line">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-aqua-950">
+            <span className="w-8 h-8 rounded-xl bg-aqua-100 text-aqua-700 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-aqua-600" />
             </span>
             Tạo Yêu Cầu Bản Vẽ RAS Nước Ngọt
           </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-[#EAF7F3] border border-[#2EB89A]/30 text-[#184A38] font-mono font-bold ras-tabular">
+          <span className="px-3.5 py-1.5 rounded-full bg-aqua-100 border border-aqua-600/30 text-aqua-700 font-mono font-bold ras-tabular">
             AI tính tải thải: {no2EstimateKgDay}kg NO₂ • {no3EstimateKgDay}kg
             NO₃/ngày
           </span>
@@ -89,7 +89,7 @@ export default function CreateRequestTab({
               value={fishSpecies}
               onChange={(e) => setFishSpecies(e.target.value)}
               aria-label="Loài cá nước ngọt"
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5 font-semibold"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2.5 font-semibold"
             >
               <option value="Cá Chình Bông Nước Ngọt">
                 Cá Chình Bông Nước Ngọt
@@ -114,7 +114,7 @@ export default function CreateRequestTab({
               min={50}
               value={scaleKg}
               onChange={(e) => setScaleKg(Number(e.target.value))}
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5 font-mono font-bold text-[#184A38] ras-tabular"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2.5 font-mono font-bold text-aqua-700 ras-tabular"
             />
           </div>
 
@@ -126,7 +126,7 @@ export default function CreateRequestTab({
               type="text"
               value={areaDimensions}
               onChange={(e) => setAreaDimensions(e.target.value)}
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2.5"
             />
           </div>
 
@@ -139,7 +139,7 @@ export default function CreateRequestTab({
               step={5000000}
               value={budgetVnd}
               onChange={(e) => setBudgetVnd(Number(e.target.value))}
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5 font-mono ras-tabular"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2.5 font-mono ras-tabular"
             />
           </div>
 
@@ -151,7 +151,7 @@ export default function CreateRequestTab({
               value={waterSource}
               onChange={(e) => setWaterSource(e.target.value)}
               aria-label="Nguồn cấp nước ngọt"
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5 font-semibold text-[#184A38]"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2.5 font-semibold text-aqua-700"
             >
               <option value="Nước ngọt (Giếng khoan đã lọc phèn)">
                 Nước ngọt — Giếng khoan đã qua lắng lọc phèn (0‰)
@@ -173,18 +173,18 @@ export default function CreateRequestTab({
               type="text"
               value={specialConditions}
               onChange={(e) => setSpecialConditions(e.target.value)}
-              className="w-full rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-2.5"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2.5"
             />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#EAF7F3] border border-[#2EB89A]/30 space-y-2">
+        <div className="p-4 rounded-2xl bg-aqua-100 border border-aqua-600/30 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-[#11241D]">
+            <span className="font-bold text-aqua-950">
               Đặt cọc bản vẽ qua PayOS (Tối thiểu 50.000đ → 100% phí bản vẽ
               4.500.000đ):
             </span>
-            <span className="font-mono text-sm font-extrabold text-[#184A38] ras-tabular">
+            <span className="font-mono text-sm font-extrabold text-aqua-700 ras-tabular">
               {formatVnd(depositPaidVnd)}
             </span>
           </div>
@@ -195,7 +195,7 @@ export default function CreateRequestTab({
             step={50000}
             value={depositPaidVnd}
             onChange={(e) => setDepositPaidVnd(Number(e.target.value))}
-            className="w-full accent-[#184A38] cursor-pointer"
+            className="w-full accent-aqua-700 cursor-pointer"
           />
           <div className="flex justify-between text-[11px] text-slate-500 ras-tabular">
             <span>Tối thiểu: 50.000 ₫</span>
@@ -209,7 +209,7 @@ export default function CreateRequestTab({
 
         <button
           type="submit"
-          className="w-full py-3 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+          className="w-full py-3 rounded-full bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold flex items-center justify-center gap-2 transition cursor-pointer"
         >
           <QrCode className="w-4 h-4" />
           Đặt cọc {formatVnd(depositPaidVnd)} (PayOS) & Gửi yêu cầu lên Queue →
@@ -218,7 +218,7 @@ export default function CreateRequestTab({
 
       <div className="lg:col-span-5 ras-card rounded-3xl p-6 space-y-4">
         <div>
-          <h3 className="text-sm font-extrabold text-[#0F1E18]">
+          <h3 className="text-sm font-extrabold text-aqua-950">
             Yêu cầu đã gửi ({requests.length})
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -234,17 +234,17 @@ export default function CreateRequestTab({
                 key={req.id}
                 className={`rounded-2xl border overflow-hidden transition ${
                   isOpen
-                    ? "bg-white border-[#2EB89A]/50 shadow-sm"
-                    : "bg-[#F7FAF9] border-[#E2EAE7] hover:border-[#CDDBD5]"
+                    ? "bg-white border-aqua-600/50 shadow-sm"
+                    : "bg-aqua-50 border-aqua-line hover:border-aqua-200"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setExpandedRequestId(isOpen ? null : req.id)}
-                  className="w-full p-4 flex items-center justify-between text-left hover:bg-[#EAF7F3]/40 transition cursor-pointer"
+                  className="w-full p-4 flex items-center justify-between text-left hover:bg-aqua-100/40 transition cursor-pointer"
                 >
                   <div>
-                    <div className="font-mono font-extrabold text-[#184A38]">
+                    <div className="font-mono font-extrabold text-aqua-700">
                       {req.id} • {req.fishSpecies}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 ras-tabular">
@@ -253,11 +253,11 @@ export default function CreateRequestTab({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EAF7F3] text-[#184A38]">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-aqua-100 text-aqua-700">
                       {req.status === "queued" ? "Chờ Queue" : "Đã có Designer"}
                     </span>
                     {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-[#184A38]" />
+                      <ChevronUp className="w-4 h-4 text-aqua-700" />
                     ) : (
                       <ChevronDown className="w-4 h-4 text-slate-400" />
                     )}
@@ -265,9 +265,9 @@ export default function CreateRequestTab({
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 pt-3 border-t border-[#E2EAE7] border-l-4 border-l-[#184A38] bg-white space-y-2.5 text-[11px] ras-animate-in">
+                  <div className="px-4 pb-4 pt-3 border-t border-aqua-line border-l-4 border-l-[#184A38] bg-white space-y-2.5 text-[11px] ras-animate-in">
                     <p className="text-slate-700 leading-relaxed">
-                      <strong className="text-[#184A38]">Phân tích AI:</strong>{" "}
+                      <strong className="text-aqua-700">Phân tích AI:</strong>{" "}
                       {req.aiTechnicalBrief}
                     </p>
                     <div className="grid grid-cols-2 gap-2 text-slate-600 ras-tabular">
@@ -275,7 +275,7 @@ export default function CreateRequestTab({
                       <div>Nguồn nước: {req.waterSource}</div>
                       <div>
                         Đã đặt cọc PayOS:{" "}
-                        <strong className="text-[#184A38]">
+                        <strong className="text-aqua-700">
                           {formatVnd(req.depositPaidVnd)}
                         </strong>
                       </div>

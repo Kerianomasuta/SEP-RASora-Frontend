@@ -89,7 +89,7 @@ export default function HeroVideoSection() {
       aria-labelledby="ras-film-heading"
       className="pb-10 sm:pb-12"
     >
-      <div className="relative overflow-hidden rounded-b-2xl bg-[#102e28] shadow-[0_24px_60px_-28px_rgba(12,42,33,0.4)]">
+      <div className="relative overflow-hidden rounded-b-2xl bg-aqua-950 shadow-[0_24px_60px_-28px_rgba(13,48,54,0.4)]">
         <div
           id="ras-video-frame"
           ref={frameRef}
@@ -119,7 +119,7 @@ export default function HeroVideoSection() {
               default
             />
           </video>
-          <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-[#061619]/95 via-[#061619]/80 to-transparent px-4 pt-20 pb-12 text-white sm:px-8 lg:px-11">
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-aqua-950/95 via-aqua-950/80 to-transparent px-4 pt-20 pb-12 text-white sm:px-8 lg:px-11">
             <div className="max-w-4xl whitespace-pre-line pr-12 text-sm leading-relaxed first-line:text-xl first-line:font-bold sm:text-lg sm:first-line:text-3xl">
               {scene.caption}
             </div>
@@ -129,14 +129,14 @@ export default function HeroVideoSection() {
               type="button"
               onClick={togglePreview}
               aria-label={playing ? "Tạm dừng video nền" : "Phát video nền"}
-              className="absolute right-3 top-20 grid size-11 cursor-pointer place-items-center rounded-full border border-white/40 bg-[#102e28]/80 text-white hover:bg-[#102e28] focus-visible:outline-2 focus-visible:outline-white sm:right-5"
+              className="absolute right-3 top-20 grid size-11 cursor-pointer place-items-center rounded-full border border-white/40 bg-aqua-950/80 text-white hover:bg-aqua-950 focus-visible:outline-2 focus-visible:outline-white sm:right-5"
             >
               {playing ? <Pause size={17} /> : <Play size={17} />}
             </button>
           )}
         </div>
 
-        <div className="pointer-events-none flex flex-col gap-5 p-5 text-white sm:absolute sm:inset-x-0 sm:bottom-0 sm:flex-row sm:items-end sm:justify-between sm:bg-gradient-to-t sm:from-[#051a16]/95 sm:via-[#051a16]/65 sm:to-transparent sm:px-8 sm:pb-8 sm:pt-24 lg:px-11 lg:pb-10">
+        <div className="pointer-events-none flex flex-col gap-5 p-5 text-white sm:absolute sm:inset-x-0 sm:bottom-0 sm:flex-row sm:items-end sm:justify-between sm:bg-gradient-to-t sm:from-aqua-950/95 sm:via-aqua-950/65 sm:to-transparent sm:px-8 sm:pb-8 sm:pt-24 lg:px-11 lg:pb-10">
           <div>
             <h1
               id="ras-film-heading"
@@ -156,7 +156,7 @@ export default function HeroVideoSection() {
               setFilmFailed(false);
               setOpen(true);
             }}
-            className="pointer-events-auto inline-flex min-h-12 w-fit shrink-0 cursor-pointer items-center gap-3 rounded-full bg-white px-5 text-sm font-bold text-[#10372c] hover:bg-[#e6f4ee] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="pointer-events-auto inline-flex min-h-12 w-fit shrink-0 cursor-pointer items-center gap-3 rounded-full bg-aqua-300 px-5 text-sm font-bold text-aqua-800 hover:bg-aqua-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             <Expand size={16} aria-hidden="true" />
             Xem mở rộng
@@ -171,7 +171,7 @@ export default function HeroVideoSection() {
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}
-        className="fixed inset-0 m-auto max-h-[92dvh] w-[min(64rem,calc(100%-2rem))] max-w-none overflow-y-auto rounded-2xl bg-[#102e28] text-white shadow-2xl backdrop:bg-[#031510]/85"
+        className="fixed inset-0 m-auto max-h-[92dvh] w-[min(64rem,calc(100%-2rem))] max-w-none overflow-y-auto rounded-2xl bg-aqua-950 text-white shadow-2xl backdrop:bg-aqua-950/85"
       >
         <div>
           <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-6">

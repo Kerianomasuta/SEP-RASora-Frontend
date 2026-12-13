@@ -18,10 +18,10 @@ export default function ProfileModal({
   const [pwdOtpSent, setPwdOtpSent] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F1E18]/45 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E2EAE7] space-y-4 text-xs ras-animate-in">
+    <div className="fixed inset-0 z-50 bg-aqua-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-aqua-line space-y-4 text-xs ras-animate-in">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-[#0F1E18]">
+          <h2 className="text-base font-extrabold text-aqua-950">
             Thông tin Tài khoản
           </h2>
           <button
@@ -33,8 +33,8 @@ export default function ProfileModal({
           </button>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] space-y-1.5">
-          <div className="font-bold text-[#0F1E18] text-sm">{session.name}</div>
+        <div className="p-4 rounded-2xl bg-aqua-50 border border-aqua-line space-y-1.5">
+          <div className="font-bold text-aqua-950 text-sm">{session.name}</div>
           <div className="text-slate-500">{session.email}</div>
           <div className="pt-1">
             {session.authProvider === "google" ? (
@@ -42,7 +42,7 @@ export default function ProfileModal({
                 Tag: Đăng nhập từ Google (OAuth2 / OIDC Upsert)
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EAF7F3] text-[#184A38] font-bold">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-aqua-100 text-aqua-700 font-bold">
                 Tài khoản Nội bộ (Email + SMS OTP)
               </span>
             )}
@@ -55,15 +55,15 @@ export default function ProfileModal({
             <em>Đổi / Đặt lại mật khẩu</em> tự động được ẩn.
           </div>
         ) : (
-          <div className="space-y-2.5 pt-2 border-t border-[#E2EAE7]">
+          <div className="space-y-2.5 pt-2 border-t border-aqua-line">
             <div className="font-bold text-slate-800 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-[#184A38]" />
+              <Lock className="w-3.5 h-3.5 text-aqua-700" />
               Đổi mật khẩu (OTP qua Email - Nodemailer)
             </div>
             <input
               type="password"
               placeholder="Nhập mật khẩu mới..."
-              className="w-full rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] px-3.5 py-2"
+              className="w-full rounded-2xl bg-aqua-50 border border-aqua-line px-3.5 py-2"
             />
             {!pwdOtpSent ? (
               <button
@@ -75,7 +75,7 @@ export default function ProfileModal({
                     `Đã gửi OTP đổi mật khẩu tới ${session.email}`
                   );
                 }}
-                className="w-full py-2.5 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold transition cursor-pointer"
+                className="w-full py-2.5 rounded-full bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold transition cursor-pointer"
               >
                 Gửi mã OTP tới Email
               </button>
@@ -87,7 +87,7 @@ export default function ProfileModal({
                   onClose();
                   onNotify("Nodemailer", "Đổi mật khẩu thành công!");
                 }}
-                className="w-full py-2.5 rounded-full bg-[#2EB89A] text-white font-bold cursor-pointer"
+                className="w-full py-2.5 rounded-full bg-aqua-300 text-aqua-950 font-bold cursor-pointer"
               >
                 Xác nhận OTP 9104 & Lưu mật khẩu
               </button>

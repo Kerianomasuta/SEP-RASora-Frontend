@@ -30,7 +30,7 @@ export default function OrdersTab({
     <div className="ras-card rounded-3xl p-6 space-y-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-extrabold text-[#0F1E18]">
+          <h2 className="text-base font-extrabold text-aqua-950">
             Danh sách Đơn hàng ({filteredOrders.length}/{orders.length} đơn)
           </h2>
           <p className="text-slate-500 mt-0.5">
@@ -38,13 +38,13 @@ export default function OrdersTab({
             chi tiết
           </p>
         </div>
-        <span className="px-3.5 py-1.5 rounded-full bg-[#EAF7F3] border border-[#2EB89A]/25 text-[#184A38] font-mono font-bold ras-tabular">
+        <span className="px-3.5 py-1.5 rounded-full bg-aqua-100 border border-aqua-600/25 text-aqua-700 font-mono font-bold ras-tabular">
           Tổng giá trị đơn:{" "}
           {formatVnd(orders.reduce((sum, o) => sum + o.totalAmount, 0))}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F3F7F5] rounded-2xl border border-[#E2EAE7]">
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-aqua-50 rounded-2xl border border-aqua-line">
         {(
           [
             ["all", `Tất cả (${orders.length})`, "bg-slate-400"],
@@ -86,13 +86,13 @@ export default function OrdersTab({
             onClick={() => setOrderStatusFilter(st)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition cursor-pointer text-xs ${
               orderStatusFilter === st
-                ? "bg-[#184A38] text-white shadow-xs"
-                : "text-slate-600 hover:text-[#184A38] hover:bg-white/70"
+                ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                : "text-slate-600 hover:text-aqua-700 hover:bg-white/70"
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                orderStatusFilter === st ? "bg-[#4CC3B5]" : dotClass
+                orderStatusFilter === st ? "bg-aqua-800" : dotClass
               }`}
             />
             {label}
@@ -108,23 +108,23 @@ export default function OrdersTab({
               key={ord.id}
               className={`rounded-2xl border overflow-hidden transition ${
                 isExpanded
-                  ? "bg-white border-[#2EB89A]/50 shadow-sm"
-                  : "bg-[#F7FAF9] border-[#E2EAE7] hover:border-[#CDDBD5]"
+                  ? "bg-white border-aqua-600/50 shadow-sm"
+                  : "bg-aqua-50 border-aqua-line hover:border-aqua-200"
               }`}
             >
               <button
                 type="button"
                 onClick={() => setExpandedOrderId(isExpanded ? null : ord.id)}
-                className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-[#EAF7F3]/40 transition cursor-pointer"
+                className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-aqua-100/40 transition cursor-pointer"
               >
-                <span className="col-span-3 sm:col-span-2 font-mono font-extrabold text-sm text-[#184A38] ras-tabular truncate">
+                <span className="col-span-3 sm:col-span-2 font-mono font-extrabold text-sm text-aqua-700 ras-tabular truncate">
                   #{ord.id}
                 </span>
-                <span className="col-span-4 sm:col-span-3 font-bold text-[#0F1E18] truncate">
+                <span className="col-span-4 sm:col-span-3 font-bold text-aqua-950 truncate">
                   {ord.customerName}
                 </span>
                 <div className="hidden sm:flex sm:col-span-3 items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EAF7F3] text-[#184A38] font-bold text-[10px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-aqua-100 text-aqua-700 font-bold text-[10px]">
                     Bản {ord.versionTag} • {ord.paymentGateway}
                   </span>
                   <span
@@ -151,14 +151,14 @@ export default function OrdersTab({
                 </div>
 
                 <div className="col-span-5 sm:col-span-4 flex items-center justify-end gap-3">
-                  <span className="font-mono font-extrabold text-sm text-[#184A38] ras-tabular">
+                  <span className="font-mono font-extrabold text-sm text-aqua-700 ras-tabular">
                     {formatVnd(ord.totalAmount)}
                   </span>
-                  <span className="hidden md:inline text-[11px] font-semibold text-[#184A38]">
+                  <span className="hidden md:inline text-[11px] font-semibold text-aqua-700">
                     {isExpanded ? "Thu gọn" : "Chi tiết"}
                   </span>
                   {isExpanded ? (
-                    <ChevronUp className="w-4 h-4 text-[#184A38]" />
+                    <ChevronUp className="w-4 h-4 text-aqua-700" />
                   ) : (
                     <ChevronDown className="w-4 h-4 text-slate-400" />
                   )}
@@ -166,10 +166,10 @@ export default function OrdersTab({
               </button>
 
               {isExpanded && (
-                <div className="px-5 pb-4 pt-3.5 bg-white border-t border-[#E2EAE7] border-l-4 border-l-[#184A38] space-y-3 ras-animate-in">
+                <div className="px-5 pb-4 pt-3.5 bg-white border-t border-aqua-line border-l-4 border-l-[#184A38] space-y-3 ras-animate-in">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <div className="font-bold text-[#184A38]">
+                      <div className="font-bold text-aqua-700">
                         1. Danh mục thanh toán trong đơn:
                       </div>
                       {ord.items.map((it) => (
@@ -194,7 +194,7 @@ export default function OrdersTab({
                     </div>
 
                     <div className="space-y-1.5 text-slate-600">
-                      <div className="font-bold text-[#184A38]">
+                      <div className="font-bold text-aqua-700">
                         2. Thông tin Giao nhận & Kho Geohash:
                       </div>
                       <div>
@@ -240,7 +240,7 @@ export default function OrdersTab({
                           )
                         }
                         aria-label="Trạng thái vận chuyển"
-                        className="rounded-xl bg-[#F5F8F7] border border-[#E5ECE9] px-3 py-1.5 font-bold text-[#184A38]"
+                        className="rounded-xl bg-aqua-50 border border-aqua-line px-3 py-1.5 font-bold text-aqua-700"
                       >
                         <option value="pending_review">
                           Pending Review (Chờ duyệt)

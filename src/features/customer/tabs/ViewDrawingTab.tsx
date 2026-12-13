@@ -68,8 +68,8 @@ export default function ViewDrawingTab({
                 onClick={() => onSelectRelease(rel.id)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                   activeRelease.id === rel.id
-                    ? "bg-[#184A38] text-white shadow-xs"
-                    : "bg-[#F3F7F5] text-slate-600 border border-[#E2EAE7] hover:border-[#2EB89A]/50"
+                    ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                    : "bg-aqua-50 text-slate-600 border border-aqua-line hover:border-aqua-600/50"
                 }`}
               >
                 Bản {rel.versionTag} (
@@ -83,14 +83,14 @@ export default function ViewDrawingTab({
             ))}
           </div>
 
-          <div className="flex items-center gap-1 bg-[#F3F7F5] p-1 rounded-2xl border border-[#E2EAE7]">
+          <div className="flex items-center gap-1 bg-aqua-50 p-1 rounded-2xl border border-aqua-line">
             <button
               type="button"
               onClick={() => setPreviewMode("2d")}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 previewMode === "2d"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38]"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:text-aqua-700"
               }`}
             >
               <Layers className="w-3.5 h-3.5" /> Mặt bằng 2D
@@ -100,8 +100,8 @@ export default function ViewDrawingTab({
               onClick={() => setPreviewMode("3d")}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 previewMode === "3d"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38]"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:text-aqua-700"
               }`}
             >
               <Box className="w-3.5 h-3.5" /> Mô hình 3D (Có nhãn tên)
@@ -109,7 +109,7 @@ export default function ViewDrawingTab({
           </div>
         </div>
 
-        <div className="h-[440px] rounded-2xl overflow-hidden border border-[#DDE7E3] shadow-inner">
+        <div className="h-[440px] rounded-2xl overflow-hidden border border-aqua-line shadow-inner">
           {previewMode === "3d" ? (
             <Viewport3D
               model={activeRelease.snapshotModel}
@@ -133,9 +133,9 @@ export default function ViewDrawingTab({
         </div>
 
         {selectedPreviewEq && (
-          <div className="px-4 py-3 rounded-2xl bg-[#F8FAF9] border border-[#E5ECE9] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="px-4 py-3 rounded-2xl bg-aqua-50 border border-aqua-line flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-[#184A38] text-white font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-lg bg-aqua-300 text-aqua-950 font-mono font-bold">
                 {selectedPreviewEq.sku}
               </span>
               <strong className="text-slate-900 text-sm">
@@ -150,14 +150,14 @@ export default function ViewDrawingTab({
                 </strong>
               </span>
             </div>
-            <span className="font-mono font-bold text-[#184A38] ras-tabular">
+            <span className="font-mono font-bold text-aqua-700 ras-tabular">
               Cao độ đáy: +{selectedPreviewEq.elevation.toFixed(2)}m
             </span>
           </div>
         )}
 
-        <div className="p-4 rounded-2xl bg-[#EAF7F3] border border-[#2EB89A]/30 space-y-1.5 text-xs leading-relaxed">
-          <div className="font-extrabold text-[#184A38]">
+        <div className="p-4 rounded-2xl bg-aqua-100 border border-aqua-600/30 space-y-1.5 text-xs leading-relaxed">
+          <div className="font-extrabold text-aqua-700">
             Mô tả giải pháp kỹ thuật & kiểm định AI (Bản{" "}
             {activeRelease.versionTag} - Designer: {activeRelease.designerName}
             ):
@@ -171,12 +171,12 @@ export default function ViewDrawingTab({
 
       <div className="lg:col-span-4 space-y-4 text-xs">
         <div className="ras-card rounded-3xl p-5 space-y-4">
-          <h3 className="text-sm font-extrabold text-[#0F1E18]">
+          <h3 className="text-sm font-extrabold text-aqua-950">
             Nghiệm thu Bản vẽ {activeRelease.versionTag}
           </h3>
 
-          <div className="p-4 rounded-2xl bg-[#EAF7F3]/60 border border-[#2EB89A]/30 space-y-3">
-            <div className="font-extrabold text-[#184A38]">
+          <div className="p-4 rounded-2xl bg-aqua-100/60 border border-aqua-600/30 space-y-3">
+            <div className="font-extrabold text-aqua-700">
               Nhánh (1) — Đồng ý nghiệm thu bản vẽ:
             </div>
             <label className="flex items-start gap-2.5 text-slate-700 cursor-pointer">
@@ -184,7 +184,7 @@ export default function ViewDrawingTab({
                 type="checkbox"
                 checked={policyChecked || activeRelease.policyAccepted}
                 onChange={(e) => setPolicyChecked(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded accent-[#184A38]"
+                className="mt-0.5 w-4 h-4 rounded accent-aqua-700"
               />
               <span className="text-[11px] leading-relaxed font-medium">
                 <strong>Cam kết Policy:</strong> Tôi xác nhận đã đọc kỹ thông số
@@ -197,7 +197,7 @@ export default function ViewDrawingTab({
               type="button"
               disabled={!policyChecked && !activeRelease.policyAccepted}
               onClick={() => onAcceptAndGoToOrders(activeRelease.id)}
-              className="w-full py-2.5 rounded-full bg-[#184A38] hover:bg-[#12382B] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 disabled:text-slate-400 text-aqua-950 font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               Đồng ý Bản vẽ & Chuyển sang Đặt hàng
@@ -233,12 +233,12 @@ export default function ViewDrawingTab({
 
         {linkedRequest && (
           <div className="ras-card rounded-3xl p-5 space-y-3">
-            <div className="font-extrabold text-[#0F1E18] flex items-center justify-between">
+            <div className="font-extrabold text-aqua-950 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <MessageSquare className="w-4 h-4 text-[#2EB89A]" />
+                <MessageSquare className="w-4 h-4 text-aqua-600" />
                 Trao đổi với Designer
               </span>
-              <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#F3F7F5] text-[#184A38] border border-[#E2EAE7]">
+              <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-aqua-50 text-aqua-700 border border-aqua-line">
                 {linkedRequest.id}
               </span>
             </div>
@@ -258,8 +258,8 @@ export default function ViewDrawingTab({
                     <div
                       className={`max-w-[88%] px-3.5 py-2 rounded-2xl leading-relaxed ${
                         isCustomerMsg
-                          ? "bg-[#184A38] text-white rounded-br-sm"
-                          : "bg-[#F3F7F5] text-slate-700 border border-[#E2EAE7] rounded-bl-sm"
+                          ? "bg-aqua-300 text-aqua-950 rounded-br-sm"
+                          : "bg-aqua-50 text-slate-700 border border-aqua-line rounded-bl-sm"
                       }`}
                     >
                       {m.text}
@@ -274,7 +274,7 @@ export default function ViewDrawingTab({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Nhắn tin cho Designer..."
-                className="flex-1 rounded-full bg-[#F7FAF9] border border-[#E2EAE7] px-3.5 py-2"
+                className="flex-1 rounded-full bg-aqua-50 border border-aqua-line px-3.5 py-2"
               />
               <button
                 type="button"
@@ -283,7 +283,7 @@ export default function ViewDrawingTab({
                   onSendChatMessage(linkedRequest.id, chatInput.trim());
                   setChatInput("");
                 }}
-                className="px-4 py-2 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold transition cursor-pointer"
+                className="px-4 py-2 rounded-full bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold transition cursor-pointer"
               >
                 Gửi
               </button>

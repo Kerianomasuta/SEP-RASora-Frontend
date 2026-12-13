@@ -28,13 +28,12 @@ export default function QueueModal({
   const [chatDraft, setChatDraft] = useState("");
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F1E18]/45 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E2EAE7] space-y-4 text-xs ras-animate-in">
+    <div className="fixed inset-0 z-50 bg-aqua-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="designer-queue-title" className="max-h-full overflow-y-auto bg-white rounded-xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-aqua-line space-y-4 text-xs ras-animate-in">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-extrabold text-[#0F1E18]">
-              Hàng đợi Yêu cầu Thiết kế Nước Ngọt (FIFO Queue • Tối đa
-              3/Designer)
+            <h2 id="designer-queue-title" className="text-base font-extrabold text-aqua-950">
+              Hàng đợi yêu cầu thiết kế
             </h2>
             <p className="text-slate-500">
               Đang nhận: <strong>{myClaimedCount}/3</strong> • Bấm vào từng yêu
@@ -44,6 +43,7 @@ export default function QueueModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng hàng đợi"
             className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -56,17 +56,18 @@ export default function QueueModal({
             return (
               <div
                 key={req.id}
-                className="rounded-2xl bg-[#F8FAF9] border border-[#E5ECE9] overflow-hidden"
+                className="rounded-2xl bg-aqua-50 border border-aqua-line overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedQueueReqId(isExpanded ? null : req.id)
                   }
-                  className="w-full p-4 flex items-center justify-between text-left hover:bg-[#EAF7F3]/50 transition cursor-pointer"
+                  aria-expanded={isExpanded}
+                  className="w-full p-3 flex flex-wrap gap-2 items-center justify-between text-left hover:bg-aqua-100/50 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono font-extrabold text-[#184A38]">
+                    <span className="font-mono font-extrabold text-aqua-700">
                       {req.id}
                     </span>
                     <span className="font-bold text-slate-900">
@@ -86,7 +87,7 @@ export default function QueueModal({
                 </button>
 
                 {isExpanded && (
-                  <div className="p-4 bg-white border-t border-[#E5ECE9] space-y-3 ras-animate-in">
+                  <div className="p-4 bg-white border-t border-aqua-line space-y-3 ras-animate-in">
                     <p className="text-slate-700 font-medium leading-relaxed">
                       {req.aiTechnicalBrief}
                     </p>
@@ -100,14 +101,14 @@ export default function QueueModal({
                         type="button"
                         disabled={myClaimedCount >= 3}
                         onClick={() => onClaimRequest(req)}
-                        className="px-4 py-2 rounded-full bg-[#184A38] hover:bg-[#12382B] disabled:bg-slate-300 text-white font-bold cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-300 text-aqua-950 font-bold cursor-pointer"
                       >
                         Nhận yêu cầu từ Queue & Tạo Workspace →
                       </button>
                     ) : (
                       <div className="space-y-2 pt-2 border-t border-slate-100">
                         <div className="flex items-center justify-between">
-                          <span className="text-[#184A38] font-bold">
+                          <span className="text-aqua-700 font-bold">
                             ✓ Đã nhận bởi: {req.claimedByDesigner}
                           </span>
                           <button
@@ -116,7 +117,7 @@ export default function QueueModal({
                               onLockSpec(req.id);
                               onClose();
                             }}
-                            className="px-3 py-1 rounded-full bg-[#184A38] text-white font-bold cursor-pointer"
+                            className="px-3 py-1 rounded-full bg-aqua-300 text-aqua-950 font-bold cursor-pointer"
                           >
                             {req.specLocked
                               ? "✓ Đã chốt thông số bản vẽ"
@@ -130,7 +131,7 @@ export default function QueueModal({
                             value={chatDraft}
                             onChange={(e) => setChatDraft(e.target.value)}
                             placeholder="Trao đổi với Customer để bổ sung yêu cầu..."
-                            className="flex-1 rounded-full bg-[#F5F8F7] border border-[#E5ECE9] px-3.5 py-1.5"
+                            className="flex-1 rounded-full bg-aqua-50 border border-aqua-line px-3.5 py-1.5"
                           />
                           <button
                             type="button"
@@ -139,7 +140,7 @@ export default function QueueModal({
                               onSendChat(req.id, chatDraft.trim());
                               setChatDraft("");
                             }}
-                            className="px-4 py-1.5 rounded-full bg-[#184A38] text-white font-bold cursor-pointer"
+                            className="px-4 py-1.5 rounded-full bg-aqua-300 text-aqua-950 font-bold cursor-pointer"
                           >
                             Nhắn
                           </button>

@@ -41,7 +41,7 @@ export default function UsersTab({
     <div className="ras-card rounded-3xl p-6 space-y-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-extrabold text-[#11241D]">
+          <h2 className="text-base font-extrabold text-aqua-950">
             Danh sách Người dùng ({filteredUsers.length} tài khoản)
           </h2>
           <p className="text-slate-500">
@@ -58,11 +58,11 @@ export default function UsersTab({
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
               placeholder="Tìm tên, email, SĐT..."
-              className="rounded-full bg-[#F5F8F7] border border-[#E5ECE9] pl-8 pr-3.5 py-1.5 text-xs focus:outline-none"
+              className="rounded-full bg-aqua-50 border border-aqua-line pl-8 pr-3.5 py-1.5 text-xs focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-[#F5F8F7] p-1 rounded-full border border-[#E5ECE9]">
+          <div className="flex items-center gap-1 bg-aqua-50 p-1 rounded-full border border-aqua-line">
             {(
               [
                 ["all", `Tất cả (${users.length})`],
@@ -76,7 +76,7 @@ export default function UsersTab({
                 onClick={() => setUserStatusFilter(st)}
                 className={`px-3 py-1 rounded-full font-bold cursor-pointer ${
                   userStatusFilter === st
-                    ? "bg-[#184A38] text-white shadow-xs"
+                    ? "bg-aqua-300 text-aqua-950 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -85,7 +85,7 @@ export default function UsersTab({
             ))}
           </div>
 
-          <div className="flex items-center gap-1 bg-[#F5F8F7] p-1 rounded-full border border-[#E5ECE9]">
+          <div className="flex items-center gap-1 bg-aqua-50 p-1 rounded-full border border-aqua-line">
             {(
               [
                 ["all", "Mọi role"],
@@ -100,7 +100,7 @@ export default function UsersTab({
                 onClick={() => setRoleFilter(r)}
                 className={`px-3 py-1 rounded-full font-bold cursor-pointer ${
                   roleFilter === r
-                    ? "bg-[#184A38] text-white shadow-xs"
+                    ? "bg-aqua-300 text-aqua-950 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -119,23 +119,23 @@ export default function UsersTab({
               key={u.id}
               className={`rounded-2xl border overflow-hidden transition ${
                 isExpanded
-                  ? "bg-white border-[#2EB89A]/50 shadow-sm"
-                  : "bg-[#F7FAF9] border-[#E2EAE7] hover:border-[#CDDBD5]"
+                  ? "bg-white border-aqua-600/50 shadow-sm"
+                  : "bg-aqua-50 border-aqua-line hover:border-aqua-200"
               }`}
             >
               <button
                 type="button"
                 onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
-                className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-[#EAF7F3]/40 transition cursor-pointer"
+                className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-aqua-100/40 transition cursor-pointer"
               >
                 <span className="col-span-2 sm:col-span-1 font-mono font-bold text-slate-400 ras-tabular">
                   {u.id}
                 </span>
-                <span className="col-span-5 sm:col-span-5 font-bold text-sm text-[#0F1E18] truncate">
+                <span className="col-span-5 sm:col-span-5 font-bold text-sm text-aqua-950 truncate">
                   {u.name}
                 </span>
                 <div className="col-span-2 sm:col-span-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#EAF7F3] text-[#184A38] border border-[#2EB89A]/20">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-aqua-100 text-aqua-700 border border-aqua-600/20">
                     {u.role}
                   </span>
                 </div>
@@ -154,11 +154,11 @@ export default function UsersTab({
                     />
                     {u.status === "active" ? "Hoạt động" : "Đã khóa"}
                   </span>
-                  <span className="hidden md:inline text-[11px] font-semibold text-[#184A38]">
+                  <span className="hidden md:inline text-[11px] font-semibold text-aqua-700">
                     {isExpanded ? "Thu gọn" : "Xem chi tiết"}
                   </span>
                   {isExpanded ? (
-                    <ChevronUp className="w-4 h-4 text-[#184A38]" />
+                    <ChevronUp className="w-4 h-4 text-aqua-700" />
                   ) : (
                     <ChevronDown className="w-4 h-4 text-slate-400" />
                   )}
@@ -166,7 +166,7 @@ export default function UsersTab({
               </button>
 
               {isExpanded && (
-                <div className="px-5 pb-4 pt-3.5 bg-white border-t border-[#E2EAE7] border-l-4 border-l-[#184A38] flex flex-wrap items-center justify-between gap-4 ras-animate-in">
+                <div className="px-5 pb-4 pt-3.5 bg-white border-t border-aqua-line border-l-4 border-l-[#184A38] flex flex-wrap items-center justify-between gap-4 ras-animate-in">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 text-slate-600">
                     <div>
                       <strong>Email đăng nhập:</strong> {u.email}
@@ -189,7 +189,7 @@ export default function UsersTab({
                     {u.role === "designer" && (
                       <div>
                         <strong>Số yêu cầu đang nhận trong Queue:</strong>{" "}
-                        <span className="font-mono font-bold text-[#184A38]">
+                        <span className="font-mono font-bold text-aqua-700">
                           {u.activeQueueCount ?? 0} / 3 yêu cầu
                         </span>
                       </div>
@@ -203,7 +203,7 @@ export default function UsersTab({
                         onChangeRole(u.id, e.target.value as UserRole)
                       }
                       aria-label="Đổi vai trò"
-                      className="rounded-xl bg-[#F5F8F7] border border-[#E5ECE9] px-3 py-1.5 font-bold text-slate-700"
+                      className="rounded-xl bg-aqua-50 border border-aqua-line px-3 py-1.5 font-bold text-slate-700"
                     >
                       <option value="customer">Customer (Cu)</option>
                       <option value="designer">Designer (Ds)</option>
@@ -216,7 +216,7 @@ export default function UsersTab({
                       className={`flex items-center gap-1 px-3.5 py-1.5 rounded-xl font-bold cursor-pointer ${
                         u.status === "active"
                           ? "bg-red-50 text-red-600 hover:bg-red-100"
-                          : "bg-[#EAF7F3] text-[#184A38]"
+                          : "bg-aqua-100 text-aqua-700"
                       }`}
                     >
                       {u.status === "active" ? (

@@ -110,19 +110,19 @@ export default function CustomerOrdersTab({
       <div className="lg:col-span-6 ras-card rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-extrabold text-[#11241D]">
+            <h2 className="text-sm font-extrabold text-aqua-950">
               Tạo Đơn Hàng & Tất Toán Bản Vẽ ({activeRelease?.versionTag})
             </h2>
             <p className="text-slate-500">
               Hệ thống tự động kiểm tra tồn kho (chỉ đề xuất thiết bị còn hàng)
             </p>
           </div>
-          <label className="flex items-center gap-1.5 font-bold text-[#184A38] cursor-pointer">
+          <label className="flex items-center gap-1.5 font-bold text-aqua-700 cursor-pointer">
             <input
               type="checkbox"
               checked={buyComponents}
               onChange={(e) => setBuyComponents(e.target.checked)}
-              className="rounded accent-[#184A38]"
+              className="rounded accent-aqua-700"
             />
             Mua kèm thiết bị
           </label>
@@ -140,7 +140,7 @@ export default function CustomerOrdersTab({
                   key={item.sku}
                   className={`flex items-center justify-between p-3 rounded-2xl border ${
                     inStock
-                      ? "bg-[#F5F8F7] border-[#E5ECE9]"
+                      ? "bg-aqua-50 border-aqua-line"
                       : "bg-red-50/50 border-red-100"
                   }`}
                 >
@@ -155,17 +155,17 @@ export default function CustomerOrdersTab({
                             [item.sku]: !e.target.checked,
                           }))
                         }
-                        className="rounded accent-[#184A38]"
+                        className="rounded accent-aqua-700"
                       />
                     ) : (
                       <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
                     )}
                     <div>
-                      <div className="font-bold text-[#11241D]">
+                      <div className="font-bold text-aqua-950">
                         {item.name} × {item.count}
                       </div>
                       {inStock ? (
-                        <span className="text-[10px] text-[#184A38] font-semibold">
+                        <span className="text-[10px] text-aqua-700 font-semibold">
                           Còn kho ({wh?.stockQty} cái • {wh?.shopName})
                         </span>
                       ) : (
@@ -176,7 +176,7 @@ export default function CustomerOrdersTab({
                           <button
                             type="button"
                             onClick={() => onTriggerAdminRestockAlert(item.sku)}
-                            className="text-[10px] font-bold underline text-[#184A38] cursor-pointer"
+                            className="text-[10px] font-bold underline text-aqua-700 cursor-pointer"
                           >
                             Báo Admin nhập hàng (3)
                           </button>
@@ -193,17 +193,17 @@ export default function CustomerOrdersTab({
           </div>
         )}
 
-        <div className="p-4 rounded-2xl bg-[#F5F8F7] border border-[#E5ECE9] space-y-2.5">
-          <div className="font-bold text-[#11241D]">
+        <div className="p-4 rounded-2xl bg-aqua-50 border border-aqua-line space-y-2.5">
+          <div className="font-bold text-aqua-950">
             Phương thức nhận hàng & Xác thực SĐT (OTP):
           </div>
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-white rounded-full border border-[#E5ECE9]">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-white rounded-full border border-aqua-line">
             <button
               type="button"
               onClick={() => setDeliveryMethod("shipping")}
               className={`flex items-center justify-center gap-1 py-1.5 rounded-full font-bold cursor-pointer ${
                 deliveryMethod === "shipping"
-                  ? "bg-[#184A38] text-white"
+                  ? "bg-aqua-300 text-aqua-950"
                   : "text-slate-600"
               }`}
             >
@@ -214,7 +214,7 @@ export default function CustomerOrdersTab({
               onClick={() => setDeliveryMethod("pickup")}
               className={`flex items-center justify-center gap-1 py-1.5 rounded-full font-bold cursor-pointer ${
                 deliveryMethod === "pickup"
-                  ? "bg-[#184A38] text-white"
+                  ? "bg-aqua-300 text-aqua-950"
                   : "text-slate-600"
               }`}
             >
@@ -233,7 +233,7 @@ export default function CustomerOrdersTab({
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
                 placeholder="Nhập tên người nhận hàng..."
-                className="w-full rounded-xl bg-white border border-[#E5ECE9] px-3 py-2 text-xs font-semibold text-slate-800"
+                className="w-full rounded-xl bg-white border border-aqua-line px-3 py-2 text-xs font-semibold text-slate-800"
               />
             </div>
 
@@ -248,18 +248,18 @@ export default function CustomerOrdersTab({
                     type="text"
                     value={shipPhone}
                     onChange={(e) => setShipPhone(e.target.value)}
-                    className="w-full rounded-xl bg-white border border-[#E5ECE9] pl-8 pr-2 py-2"
+                    className="w-full rounded-xl bg-white border border-aqua-line pl-8 pr-2 py-2"
                   />
                 </div>
                 {shipPhoneOtpVerified ? (
-                  <span className="px-3 rounded-xl bg-[#EAF7F3] text-[#184A38] font-bold flex items-center gap-1">
+                  <span className="px-3 rounded-xl bg-aqua-100 text-aqua-700 font-bold flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Đã xác thực OTP
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setShipPhoneOtpVerified(true)}
-                    className="px-3.5 rounded-xl bg-[#184A38] text-white font-bold cursor-pointer"
+                    className="px-3.5 rounded-xl bg-aqua-300 text-aqua-950 font-bold cursor-pointer"
                   >
                     Xác thực OTP SĐT
                   </button>
@@ -274,9 +274,9 @@ export default function CustomerOrdersTab({
                 type="text"
                 value={shippingAddress}
                 onChange={(e) => setShippingAddress(e.target.value)}
-                className="w-full rounded-xl bg-white border border-[#E5ECE9] px-3 py-2"
+                className="w-full rounded-xl bg-white border border-aqua-line px-3 py-2"
               />
-              <div className="flex items-center justify-between text-[11px] text-[#184A38] font-semibold px-1">
+              <div className="flex items-center justify-between text-[11px] text-aqua-700 font-semibold px-1">
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5" /> Định vị Geohash:{" "}
                   <code className="font-mono font-bold">w3gvxb</code>
@@ -287,7 +287,7 @@ export default function CustomerOrdersTab({
           )}
         </div>
 
-        <div className="space-y-2 pt-2 border-t border-[#E5ECE9] ras-tabular">
+        <div className="space-y-2 pt-2 border-t border-aqua-line ras-tabular">
           <div className="flex justify-between text-slate-500">
             <span>Tiền bản vẽ còn lại (Đã trừ tiền cọc):</span>
             <span className="font-mono font-bold text-slate-800">
@@ -302,7 +302,7 @@ export default function CustomerOrdersTab({
               {formatVnd(componentsTotal)}
             </span>
           </div>
-          <div className="flex justify-between text-sm font-extrabold text-[#184A38] pt-1 border-t border-[#E5ECE9]">
+          <div className="flex justify-between text-sm font-extrabold text-aqua-700 pt-1 border-t border-aqua-line">
             <span>Tổng thanh toán qua PayOS:</span>
             <span className="font-mono">{formatVnd(grandTotalPayOs)}</span>
           </div>
@@ -325,7 +325,7 @@ export default function CustomerOrdersTab({
                 shippingAddress
               );
             }}
-            className="w-full py-3 rounded-full bg-[#184A38] hover:bg-[#12382B] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full py-3 rounded-full bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 disabled:text-slate-400 text-aqua-950 font-bold flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <QrCode className="w-4 h-4" />
             {shipPhoneOtpVerified
@@ -337,7 +337,7 @@ export default function CustomerOrdersTab({
 
       <div className="lg:col-span-6 ras-card rounded-3xl p-6 space-y-4">
         <div>
-          <h2 className="text-sm font-extrabold text-[#0F1E18]">
+          <h2 className="text-sm font-extrabold text-aqua-950">
             Danh sách Đơn hàng đã tạo ({orders.length})
           </h2>
           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -354,21 +354,21 @@ export default function CustomerOrdersTab({
                 key={ord.id}
                 className={`rounded-2xl border overflow-hidden transition ${
                   isOpen
-                    ? "bg-white border-[#2EB89A]/50 shadow-sm"
-                    : "bg-[#F7FAF9] border-[#E2EAE7] hover:border-[#CDDBD5]"
+                    ? "bg-white border-aqua-600/50 shadow-sm"
+                    : "bg-aqua-50 border-aqua-line hover:border-aqua-200"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setExpandedOrderId(isOpen ? null : ord.id)}
-                  className="w-full p-4 flex items-center justify-between text-left hover:bg-[#EAF7F3]/40 transition cursor-pointer"
+                  className="w-full p-4 flex items-center justify-between text-left hover:bg-aqua-100/40 transition cursor-pointer"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-extrabold text-[#184A38]">
+                      <span className="font-mono font-extrabold text-aqua-700">
                         #{ord.id} • Bản {ord.versionTag}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#EAF7F3] text-[#184A38] font-bold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-full bg-aqua-100 text-aqua-700 font-bold text-[10px]">
                         {ord.paymentGateway} Paid
                       </span>
                     </div>
@@ -379,11 +379,11 @@ export default function CustomerOrdersTab({
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono font-extrabold text-sm text-[#184A38] ras-tabular">
+                    <span className="font-mono font-extrabold text-sm text-aqua-700 ras-tabular">
                       {formatVnd(ord.totalAmount)}
                     </span>
                     {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-[#184A38]" />
+                      <ChevronUp className="w-4 h-4 text-aqua-700" />
                     ) : (
                       <ChevronDown className="w-4 h-4 text-slate-400" />
                     )}
@@ -391,8 +391,8 @@ export default function CustomerOrdersTab({
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 pt-3 border-t border-[#E2EAE7] border-l-4 border-l-[#184A38] bg-white space-y-2.5 text-[11px] ras-animate-in">
-                    <div className="p-2.5 rounded-xl bg-[#F5F8F7] border border-[#E5ECE9] flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-4 pb-4 pt-3 border-t border-aqua-line border-l-4 border-l-[#184A38] bg-white space-y-2.5 text-[11px] ras-animate-in">
+                    <div className="p-2.5 rounded-xl bg-aqua-50 border border-aqua-line flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-slate-500">Người nhận hàng:</span>{" "}
                         <strong className="text-slate-900">
@@ -401,7 +401,7 @@ export default function CustomerOrdersTab({
                       </div>
                       <div>
                         <span className="text-slate-500">SĐT nhận:</span>{" "}
-                        <strong className="text-[#184A38]">{ord.phone}</strong>
+                        <strong className="text-aqua-700">{ord.phone}</strong>
                       </div>
                       <div>
                         <span className="text-slate-500">Trạng thái:</span>{" "}
@@ -454,7 +454,7 @@ export default function CustomerOrdersTab({
                     <div className="pt-1.5 border-t border-slate-100 flex flex-wrap justify-between gap-2 text-slate-600">
                       <span>
                         Geohash:{" "}
-                        <strong className="font-mono text-[#184A38]">
+                        <strong className="font-mono text-aqua-700">
                           {ord.geohash ?? "Nhận tại kho"} (
                           {ord.nearestWarehouse ?? "—"})
                         </strong>
@@ -484,9 +484,9 @@ export default function CustomerOrdersTab({
                               onClick={() =>
                                 onUpdateOrderStatus?.(ord.id, "delivered")
                               }
-                              className="px-4 py-1.5 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                              className="px-4 py-1.5 rounded-full bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#2EB89A]" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-aqua-600" />
                               Xác nhận đã nhận hàng thành công
                             </button>
                           </>

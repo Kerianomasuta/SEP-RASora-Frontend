@@ -34,21 +34,21 @@ export default function AppHeader({
   const unreadNotifs = notifications.filter((n) => n.unread).length;
 
   return (
-    <header className="h-16 shrink-0 ras-glass border-b border-[#E2EAE7] shadow-[0_1px_12px_-4px_rgba(24,74,56,0.06)] px-6 flex items-center justify-between z-30">
-      <div className="flex items-center gap-3.5">
-        <RasoraLogo size="md" />
+    <header data-designer={role === "designer"} className={`group/header h-16 shrink-0 bg-transparent backdrop-blur-md border-b border-aqua-line/60 px-6 flex items-center justify-between z-30 ${role === "designer" ? "!h-14 !px-2 sm:!px-5" : ""}`}>
+      <div className="flex items-center gap-3.5 group-data-[designer=true]/header:gap-1.5 sm:group-data-[designer=true]/header:gap-3">
+        <RasoraLogo size={role === "designer" ? "sm" : "md"} />
 
         {role === "designer" && (
-          <div className="flex items-center gap-2 pl-2 border-l border-[#E2EAE7]">
+          <div className="flex items-center gap-2 pl-2 sm:pl-4 border-l border-aqua-700/20">
             <button
               type="button"
               onClick={onOpenQueue}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-blue-100/90 border border-blue-200/70 text-[#1D4ED8] text-xs font-bold transition shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 px-2 py-2 rounded-md bg-white/60 hover:bg-white border border-aqua-line/80 text-aqua-950 text-xs font-bold transition shadow-2xs backdrop-blur-xs cursor-pointer"
             >
               <Inbox className="w-3.5 h-3.5" />
-              Queue ({myClaimedRequestsCount}/3)
+              <span className="hidden sm:inline">Hàng đợi</span><span className="sr-only sm:hidden">Hàng đợi</span> {myClaimedRequestsCount}/3
               {queuedRequestsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#1D4ED8] text-white text-[10px] ras-tabular">
+                <span className="px-1.5 py-0.2 rounded-full bg-aqua-200 text-aqua-700 text-[10px] ras-tabular">
                   +{queuedRequestsCount}
                 </span>
               )}
@@ -57,10 +57,10 @@ export default function AppHeader({
         )}
       </div>
 
-      <div className="flex items-center gap-2.5">
-        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-[#EAF7F3] border border-[#2EB89A]/35 text-xs font-bold text-[#184A38] shadow-2xs">
-          <span className="w-2 h-2 rounded-full bg-[#2EB89A]" />
-          {role === "designer" && "Vai trò: Nhà thiết kế (Designer)"}
+      <div className="flex items-center gap-2.5 group-data-[designer=true]/header:gap-1 sm:group-data-[designer=true]/header:gap-2">
+        <div className="group-data-[designer=true]/header:hidden sm:group-data-[designer=true]/header:flex flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-white/60 border border-aqua-600/25 text-xs font-bold text-aqua-800 backdrop-blur-xs shadow-2xs">
+          <span className="w-2 h-2 rounded-full bg-aqua-600" />
+          {role === "designer" && "Designer"}
           {role === "customer" && "Vai trò: Khách hàng (Customer)"}
           {role === "admin" && "Vai trò: Quản trị viên (Admin)"}
           {role === "admin" && adminRestockCount > 0 && (
@@ -77,18 +77,18 @@ export default function AppHeader({
               setShowNotifDropdown((v) => !v);
               onMarkNotificationsRead();
             }}
-            className="relative p-2.5 rounded-xl border border-[#E2EAE7] bg-white hover:bg-[#F7FAF9] hover:border-[#CDDBD5] text-slate-600 transition cursor-pointer"
+            className="relative p-2.5 rounded-xl border border-aqua-line/80 bg-white/60 hover:bg-white hover:border-aqua-200 text-slate-600 backdrop-blur-xs transition cursor-pointer"
             title="Thông báo"
           >
             <Bell className="w-4 h-4" />
             {unreadNotifs > 0 && (
-              <span className="w-2 h-2 rounded-full bg-[#2EB89A] ring-2 ring-white absolute top-2 right-2" />
+              <span className="w-2 h-2 rounded-full bg-aqua-600 ring-2 ring-white absolute top-2 right-2" />
             )}
           </button>
 
           {showNotifDropdown && (
-            <div className="absolute right-0 mt-2.5 w-84 bg-white rounded-3xl shadow-2xl border border-[#E2EAE7] p-4 z-50 space-y-3 text-xs ras-animate-in">
-              <div className="flex items-center justify-between font-extrabold text-[#0F1E18]">
+            <div className="group-data-[designer=true]/header:max-sm:fixed group-data-[designer=true]/header:max-sm:inset-x-2 group-data-[designer=true]/header:max-sm:w-auto absolute right-0 mt-2.5 w-84 bg-white rounded-3xl shadow-2xl border border-aqua-line p-4 z-50 space-y-3 text-xs ras-animate-in">
+              <div className="flex items-center justify-between font-extrabold text-aqua-950">
                 <span>Thông báo (WebSocket.io / FCM)</span>
                 <button
                   type="button"
@@ -102,10 +102,10 @@ export default function AppHeader({
                 {notifications.map((n) => (
                   <div
                     key={n.id}
-                    className="p-3 rounded-2xl bg-[#F7FAF9] border border-[#E2EAE7] space-y-1 hover:border-[#CDDBD5] transition"
+                    className="p-3 rounded-2xl bg-aqua-50 border border-aqua-line space-y-1 hover:border-aqua-200 transition"
                   >
-                    <div className="flex items-center justify-between text-[10px] font-bold text-[#184A38]">
-                      <span className="px-2 py-0.5 rounded-md bg-[#EAF7F3]">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-aqua-700">
+                      <span className="px-2 py-0.5 rounded-md bg-aqua-100">
                         {n.channel}
                       </span>
                       <span className="text-slate-400 ras-tabular">
@@ -123,14 +123,15 @@ export default function AppHeader({
         <button
           type="button"
           onClick={onOpenProfile}
-          className="px-3.5 py-2 rounded-xl border border-[#E2EAE7] bg-white hover:bg-[#F7FAF9] hover:border-[#CDDBD5] text-xs font-bold text-slate-700 flex items-center gap-2 transition cursor-pointer"
+          aria-label={`Hồ sơ ${session.name}`}
+          className="px-3.5 py-2 rounded-xl border border-aqua-line/80 bg-white/60 hover:bg-white hover:border-aqua-200 text-xs font-bold text-slate-700 backdrop-blur-xs flex items-center gap-2 transition cursor-pointer"
         >
           {session.authProvider === "google" ? (
             <span className="w-5 h-5 rounded-full bg-[#3898EC] text-white text-[10px] flex items-center justify-center font-extrabold">
               G
             </span>
           ) : (
-            <KeyRound className="w-3.5 h-3.5 text-[#184A38]" />
+            <KeyRound className="w-3.5 h-3.5 text-aqua-700" />
           )}
           <span className="hidden xl:inline">{session.name}</span>
         </button>
@@ -139,7 +140,7 @@ export default function AppHeader({
           type="button"
           onClick={onLogout}
           title="Đăng xuất"
-          className="p-2.5 rounded-xl border border-[#E2EAE7] bg-white hover:bg-red-50 hover:border-red-200 text-slate-400 hover:text-red-600 transition cursor-pointer"
+          className="p-2.5 rounded-xl border border-aqua-line/80 bg-white/60 hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600 backdrop-blur-xs transition cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
         </button>

@@ -9,7 +9,7 @@ import PlatformBridgeFooter from "./PlatformBridgeFooter";
 
 export default function RasLandingPage() {
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F4F8F6] text-[#0F1E18]">
+    <div className="min-h-screen w-full overflow-x-clip bg-aqua-50 text-aqua-950">
       <LandingNavbar />
       <main>
         <HeroVideoSection />

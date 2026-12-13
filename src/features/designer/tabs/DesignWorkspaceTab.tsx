@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AiFinding,
@@ -10,16 +10,21 @@ import {
   RasModel,
 } from "@/types/ras";
 import { calcEquipmentWaterVolume, SystemMetrics } from "@/lib/rasEngine";
-import RasoraLogo from "@/components/common/RasoraLogo";
+import styles from "../DesignerWorkspace.module.css";
 import Canvas2D from "../components/Canvas2D";
 import EquipmentLibrarySidebar from "../components/EquipmentLibrarySidebar";
 import EquipmentInspectorPanel from "../components/EquipmentInspectorPanel";
 import {
-  CheckCircle2,
+  Box,
   Columns2,
   Copy,
+  DraftingCompass,
+  Layers3,
   Maximize2,
   Minimize2,
+  PanelRight,
+  PanelsTopLeft,
+  Rocket,
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
@@ -74,337 +79,247 @@ export default function DesignWorkspaceTab({
   onReleaseVersion,
 }: DesignWorkspaceTabProps) {
   const [viewMode, setViewMode] = useState<"2d" | "3d" | "split">("3d");
-  const [isDesignFullscreen, setIsDesignFullscreen] = useState(false);
-  const [showFullscreenInspector, setShowFullscreenInspector] = useState(false);
-  const [rightInspectorTab, setRightInspectorTab] = useState<
-    "properties" | "analysis"
-  >("properties");
+  const [panel, setPanel] = useState<"drawing" | "library" | "inspector">(
+    "drawing"
+  );
+  const [fullscreen, setFullscreen] = useState(false);
+  const [showInspector, setShowInspector] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<"properties" | "analysis">(
+    "properties"
+  );
 
   useEffect(() => {
-    if (!isDesignFullscreen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsDesignFullscreen(false);
+    if (!fullscreen) return;
+    const exit = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFullscreen(false);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isDesignFullscreen]);
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, [fullscreen]);
 
-  const handleSelectWithProps = (id: string | null) => {
-    onSelectEq(id);
-    if (id) setRightInspectorTab("properties");
-  };
+  const selectEquipment = useCallback(
+    (id: string | null) => {
+      onSelectEq(id);
+      if (id) setInspectorTab("properties");
+    },
+    [onSelectEq]
+  );
+
+  const releaseLabel = canRelease
+    ? `Phát hành ${nextReleaseTag}`
+    : blockingCount > 0
+      ? `${blockingCount} lỗi chặn`
+      : "Chờ giải trình";
 
   return (
-    <div
-      className={
-        isDesignFullscreen
-          ? "fixed inset-0 z-50 bg-white flex flex-col overflow-hidden ras-animate-in"
-          : "flex-1 flex gap-4 overflow-hidden"
-      }
+    <section
+      aria-label="Bản vẽ thiết kế"
+      className={styles.workspace}
+      data-fullscreen={fullscreen}
+      data-panel={panel}
+      data-inspector={!fullscreen || showInspector}
     >
-      {isDesignFullscreen && (
-        <div className="h-13 shrink-0 bg-white border-b border-[#E2EAE7] px-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <RasoraLogo size="sm" />
-            <div className="h-5 w-px bg-[#E2EAE7]" />
-            <span className="text-xs font-extrabold text-[#0F1E18] truncate">
+      <header className={styles.project}>
+        <div className={styles.identity}>
+          <span className={styles.projectIcon}>
+            <DraftingCompass size={22} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-base font-bold leading-snug tracking-tight sm:text-lg">
               {activeModel.name}
-            </span>
-            <span className="hidden md:inline-flex px-2.5 py-0.5 rounded-full bg-[#EAF7F3] text-[#184A38] text-[11px] font-bold ras-tabular shrink-0">
+            </h1>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              {activeModel.floorWidthM} × {activeModel.floorLengthM} m ·{" "}
               {activeModel.equipments.length} thiết bị ·{" "}
-              {activeModel.pipes.length} ống
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 bg-[#F3F7F5] p-1 rounded-2xl border border-[#E2EAE7] shrink-0">
-            <button
-              type="button"
-              onClick={() => setViewMode("2d")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                viewMode === "2d"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38]"
-              }`}
-            >
-              Mặt bằng 2D
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("3d")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                viewMode === "3d"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38]"
-              }`}
-            >
-              Xem 3D
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("split")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                viewMode === "split"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38]"
-              }`}
-            >
-              <Columns2 className="w-3.5 h-3.5" />
-              Song song 2D + 3D
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowFullscreenInspector((v) => !v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                showFullscreenInspector
-                  ? "bg-[#EAF7F3] border-[#2EB89A] text-[#184A38]"
-                  : "bg-white border-[#E2EAE7] text-slate-600 hover:border-[#2EB89A] hover:text-[#184A38]"
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Thuộc tính
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsDesignFullscreen(false)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#184A38] hover:bg-[#12382B] text-white text-xs font-bold shadow-xs transition cursor-pointer"
-            >
-              <Minimize2 className="w-3.5 h-3.5" />
-              Thu nhỏ (Esc)
-            </button>
+              {activeModel.pipes.length} đường ống
+            </p>
           </div>
         </div>
-      )}
-
-      <div
-        className={
-          isDesignFullscreen
-            ? "flex-1 flex overflow-hidden"
-            : "flex-1 flex gap-4 overflow-hidden"
-        }
-      >
-        <EquipmentLibrarySidebar
-          equipments={activeModel.equipments}
-          selectedEquipmentId={selectedEquipment?.id ?? null}
-          canRelease={canRelease}
-          blockingCount={blockingCount}
-          nextReleaseTag={nextReleaseTag}
-          isFullscreen={isDesignFullscreen}
-          onAddEquipment={(type) => onAddEquipment(type)}
-          onSelectEquipment={handleSelectWithProps}
-          onReleaseVersion={onReleaseVersion}
-        />
-
-        <main
-          className={
-            isDesignFullscreen
-              ? "flex-1 bg-white flex flex-col overflow-hidden"
-              : "flex-1 ras-card rounded-3xl flex flex-col overflow-hidden"
-          }
-        >
-          {!isDesignFullscreen && (
-            <div className="px-5 py-3 border-b border-[#E2EAE7] bg-[#FAFCFB] flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2.5 text-xs font-extrabold text-[#0F1E18]">
-                <span className="w-3.5 h-3.5 rounded-full border-4 border-[#184A38] bg-[#EAF7F3]" />
-                <span>
-                  {viewMode === "2d"
-                    ? "Mặt bằng 2D (Kéo thiết bị & Nối ống)"
-                    : viewMode === "split"
-                      ? "Song song Mặt bằng 2D & Không gian 3D"
-                      : "Không gian 3D (Hiển thị nhãn tên từng thiết bị)"}
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#EAF7F3] text-[#184A38] text-[11px] font-bold ras-tabular">
-                  {activeModel.equipments.length} thiết bị ·{" "}
-                  {activeModel.pipes.length} đường ống
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-1 bg-[#F3F7F5] p-1 rounded-2xl border border-[#E2EAE7]">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("2d")}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      viewMode === "2d"
-                        ? "bg-[#184A38] text-white shadow-xs"
-                        : "text-slate-600 hover:text-[#184A38]"
-                    }`}
-                  >
-                    Mặt bằng 2D
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("3d")}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      viewMode === "3d"
-                        ? "bg-[#184A38] text-white shadow-xs"
-                        : "text-slate-600 hover:text-[#184A38]"
-                    }`}
-                  >
-                    Xem 3D
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("split")}
-                    title="Chế độ Song song 2D + 3D"
-                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                      viewMode === "split"
-                        ? "bg-[#184A38] text-white shadow-xs"
-                        : "text-slate-600 hover:text-[#184A38]"
-                    }`}
-                  >
-                    <Columns2 className="w-3.5 h-3.5" />
-                    2D + 3D
-                  </button>
-                </div>
-
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            className={styles.release}
+            onClick={onReleaseVersion}
+            disabled={!canRelease}
+            title={
+              canRelease
+                ? "Phát hành phiên bản"
+                : `Chưa thể phát hành · ${releaseLabel}`
+            }
+          >
+            <Rocket size={15} />
+            {releaseLabel}
+          </button>
+          <button
+            type="button"
+            className={styles.action}
+            title={fullscreen ? "Thu nhỏ (Esc)" : "Toàn màn hình"}
+            aria-pressed={fullscreen}
+            onClick={() => {
+              setFullscreen(!fullscreen);
+              setShowInspector(false);
+            }}
+          >
+            {fullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          </button>
+        </div>
+      </header>
+      <div className={styles.panelNav} aria-label="Khu vực bản vẽ">
+        {(
+          [
+            ["drawing", "Bản vẽ", DraftingCompass],
+            ["library", "Thiết bị", Layers3],
+            ["inspector", "Thông số", SlidersHorizontal],
+          ] as const
+        ).map(([key, label, Icon]) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={key === panel}
+            onClick={() => setPanel(key)}
+          >
+            <Icon size={15} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className={styles.body}>
+        <div className={styles.library}>
+          <EquipmentLibrarySidebar
+            equipments={activeModel.equipments}
+            selectedEquipmentId={selectedEquipment?.id ?? null}
+            onAddEquipment={(type) => {
+              onAddEquipment(type);
+              setPanel("drawing");
+            }}
+            onSelectEquipment={(id) => {
+              selectEquipment(id);
+              setPanel("inspector");
+            }}
+          />
+        </div>
+        <div className={styles.drawing}>
+          <div className={styles.tools}>
+            <div className={styles.viewSwitch} aria-label="Chế độ xem">
+              {(
+                [
+                  ["2d", "Mặt bằng 2D", PanelsTopLeft],
+                  ["3d", "Không gian 3D", Box],
+                  ["split", "Song song", Columns2],
+                ] as const
+              ).map(([key, label, Icon]) => (
                 <button
+                  key={key}
                   type="button"
-                  onClick={() => {
-                    setIsDesignFullscreen(true);
-                    setShowFullscreenInspector(false);
-                  }}
-                  title="Phóng to toàn màn hình thiết kế kiểu draw.io"
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#EAF7F3] hover:bg-[#184A38] text-[#184A38] hover:text-white border border-[#2EB89A]/40 text-xs font-bold transition cursor-pointer"
+                  aria-pressed={viewMode === key}
+                  onClick={() => setViewMode(key)}
                 >
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  Phóng to
+                  <Icon size={15} />
+                  {label}
                 </button>
-              </div>
+              ))}
             </div>
-          )}
-
-          <div className="flex-1 overflow-hidden relative flex">
-            {viewMode === "2d" && (
+            {fullscreen && (
+              <button
+                type="button"
+                className={styles.inspectorSwitch}
+                aria-pressed={showInspector}
+                onClick={() => setShowInspector(!showInspector)}
+                title="Bảng thông số"
+              >
+                <PanelRight size={16} />
+              </button>
+            )}
+          </div>
+          <div className={styles.stage} data-split={viewMode === "split"}>
+            {viewMode !== "3d" && (
               <Canvas2D
                 model={activeModel}
                 selectedId={selectedEqId}
-                onSelect={handleSelectWithProps}
+                onSelect={selectEquipment}
                 onMoveEquipment={onMoveEquipment}
                 onDropNewEquipment={onAddEquipment}
                 onAddPipe={onAddPipe}
                 onDeletePipe={onDeletePipe}
                 findings={findings}
-                fullBleed={isDesignFullscreen}
+                fullBleed={fullscreen}
               />
             )}
-            {viewMode === "3d" && (
+            {viewMode !== "2d" && (
               <Viewport3D
                 model={activeModel}
                 selectedId={selectedEqId}
-                onSelect={handleSelectWithProps}
+                onSelect={selectEquipment}
                 onDropNewEquipment={onAddEquipment}
                 onMoveEquipment={onMoveEquipment}
                 findings={findings}
-                fullBleed={isDesignFullscreen}
+                fullBleed={fullscreen}
               />
             )}
-            {viewMode === "split" && (
-              <div className="w-full h-full grid grid-cols-2 divide-x divide-[#E2EAE7]">
-                <Canvas2D
-                  model={activeModel}
-                  selectedId={selectedEqId}
-                  onSelect={handleSelectWithProps}
-                  onMoveEquipment={onMoveEquipment}
-                  onDropNewEquipment={onAddEquipment}
-                  onAddPipe={onAddPipe}
-                  onDeletePipe={onDeletePipe}
-                  findings={findings}
-                  fullBleed={isDesignFullscreen}
-                />
-                <Viewport3D
-                  model={activeModel}
-                  selectedId={selectedEqId}
-                  onSelect={handleSelectWithProps}
-                  onDropNewEquipment={onAddEquipment}
-                  onMoveEquipment={onMoveEquipment}
-                  findings={findings}
-                  fullBleed={isDesignFullscreen}
-                />
-              </div>
-            )}
           </div>
-
           {selectedEquipment && (
-            <div className="px-5 py-2.5 border-t border-[#E2EAE7] bg-[#FAFCFB] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="px-2.5 py-0.5 rounded-lg bg-[#184A38] text-white font-mono font-extrabold text-[11px]">
-                  {selectedEquipment.sku}
-                </span>
-                <span className="font-extrabold text-[#0F1E18] uppercase">
-                  {selectedEquipment.name}
-                </span>
-                <span className="text-slate-500 ras-tabular">
-                  · Kích thước {selectedEquipment.width}m ×{" "}
-                  {selectedEquipment.length}m × Cao {selectedEquipment.height}m ·
-                  Thể tích nước V ={" "}
-                  <strong className="text-[#184A38]">
-                    {calcEquipmentWaterVolume(selectedEquipment).toFixed(2)} m³
-                  </strong>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 ras-tabular">
-                <span className="font-semibold text-slate-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#2EB89A]" />
-                  Tọa độ ({selectedEquipment.x}m, {selectedEquipment.y}m)
-                </span>
-                <span className="font-mono font-bold text-[#184A38] px-2.5 py-0.5 rounded-lg bg-[#EAF7F3]">
-                  Cao độ đáy: +{selectedEquipment.elevation.toFixed(2)}m
-                </span>
-
-                {isDesignFullscreen && (
-                  <div className="flex items-center gap-1.5 pl-2 border-l border-[#E2EAE7]">
-                    <button
-                      type="button"
-                      onClick={() => onDuplicateEquipment(selectedEquipment)}
-                      title="Nhân bản thiết bị"
-                      className="p-1.5 rounded-lg bg-white border border-[#E2EAE7] hover:border-[#2EB89A] text-slate-600 hover:text-[#184A38] transition cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteEquipment(selectedEquipment.id)}
-                      title="Xóa thiết bị"
-                      className="p-1.5 rounded-lg bg-white border border-[#E2EAE7] hover:bg-red-50 hover:border-red-200 text-slate-400 hover:text-red-600 transition cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowFullscreenInspector(true)}
-                      className="px-2.5 py-1 rounded-lg bg-[#EAF7F3] hover:bg-[#184A38] text-[#184A38] hover:text-white font-bold transition cursor-pointer"
-                    >
-                      Chỉnh thông số
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+            <footer className={styles.selection}>
+              <strong>{selectedEquipment.name}</strong>
+              <span>{selectedEquipment.sku}</span>
+              <span>
+                {selectedEquipment.width} × {selectedEquipment.length} ×{" "}
+                {selectedEquipment.height} m
+              </span>
+              <span>
+                {calcEquipmentWaterVolume(selectedEquipment).toFixed(2)} m³
+              </span>
+              <span>
+                X {selectedEquipment.x} · Y {selectedEquipment.y} · Z +
+                {selectedEquipment.elevation.toFixed(2)} m
+              </span>
+              {fullscreen && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    title="Nhân bản thiết bị"
+                    onClick={() => onDuplicateEquipment(selectedEquipment)}
+                  >
+                    <Copy size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Xóa thiết bị"
+                    onClick={() => onDeleteEquipment(selectedEquipment.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Chỉnh thông số"
+                    onClick={() => {
+                      setShowInspector(true);
+                      setPanel("inspector");
+                      setInspectorTab("properties");
+                    }}
+                  >
+                    <SlidersHorizontal size={14} />
+                  </button>
+                </div>
+              )}
+            </footer>
           )}
-        </main>
-
-        {(!isDesignFullscreen || showFullscreenInspector) && (
+        </div>
+        <div className={styles.inspector}>
           <EquipmentInspectorPanel
             selectedEquipment={selectedEquipment}
             metrics={metrics}
             findings={findings}
             blockingCount={blockingCount}
-            activeTab={rightInspectorTab}
-            isFullscreen={isDesignFullscreen}
-            onChangeTab={setRightInspectorTab}
+            activeTab={inspectorTab}
+            onChangeTab={setInspectorTab}
             onUpdateField={onUpdateEquipmentField}
             onDuplicateEquipment={onDuplicateEquipment}
             onDeleteEquipment={onDeleteEquipment}
             onAutoFixBlocking={onAutoFixBlocking}
-            onSelectFindingTarget={handleSelectWithProps}
+            onSelectFindingTarget={selectEquipment}
           />
-        )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

@@ -49,26 +49,26 @@ export default function AdminConsole({
   );
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 bg-[#F3F7F5]">
+    <div className="flex-1 overflow-y-auto p-6 bg-aqua-50">
       <div className="max-w-6xl mx-auto space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 ras-card rounded-3xl px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="text-sm font-extrabold text-[#0F1E18]">
+            <span className="text-sm font-extrabold text-aqua-950">
               Hệ Thống Quản Trị Admin (RASora Console)
             </span>
-            <span className="text-[11px] font-bold text-[#184A38] bg-[#EAF7F3] border border-[#2EB89A]/25 px-3 py-0.5 rounded-full">
+            <span className="text-[11px] font-bold text-aqua-700 bg-aqua-100 border border-aqua-600/25 px-3 py-0.5 rounded-full">
               Bấm vào từng mục để xem chi tiết
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#F3F7F5] p-1.5 rounded-2xl border border-[#E2EAE7]">
+          <div className="flex flex-wrap items-center gap-1.5 bg-aqua-50 p-1.5 rounded-2xl border border-aqua-line">
             <button
               type="button"
               onClick={() => setActiveTab("users")}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === "users"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38] hover:bg-white/60"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:text-aqua-700 hover:bg-white/60"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -80,8 +80,8 @@ export default function AdminConsole({
               onClick={() => setActiveTab("orders")}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === "orders"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38] hover:bg-white/60"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:text-aqua-700 hover:bg-white/60"
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5" />
@@ -93,8 +93,8 @@ export default function AdminConsole({
               onClick={() => setActiveTab("shop")}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === "shop"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38] hover:bg-white/60"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:text-aqua-700 hover:bg-white/60"
               }`}
             >
               <Store className="w-3.5 h-3.5" />
@@ -111,8 +111,8 @@ export default function AdminConsole({
               onClick={() => setActiveTab("revenue")}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === "revenue"
-                  ? "bg-[#184A38] text-white shadow-xs"
-                  : "text-slate-600 hover:text-[#184A38] hover:bg-white/60"
+                  ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                  : "text-slate-600 hover:text-aqua-700 hover:bg-white/60"
               }`}
             >
               <Wallet className="w-3.5 h-3.5" />

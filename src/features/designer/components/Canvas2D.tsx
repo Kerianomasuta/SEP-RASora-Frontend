@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AiFinding,
   EquipmentType,
@@ -45,7 +45,10 @@ export default function Canvas2D({
   fullBleed = false,
 }: Canvas2DProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [manualZoom, setZoom] = useState<number | null>(null);
+  const [fitZoom, setFitZoom] = useState(1);
+  const zoom = manualZoom ?? fitZoom;
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ dx: 0, dy: 0 });
   const [toolMode, setToolMode] = useState<"select" | "connect">("select");
@@ -59,11 +62,24 @@ export default function Canvas2D({
   const canvasWidthPx = model.floorWidthM * PIXELS_PER_METER;
   const canvasHeightPx = model.floorLengthM * PIXELS_PER_METER;
 
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller || readOnly) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) {
+        setFitZoom(Math.min(1, width / canvasWidthPx, Math.max(1, height - 78) / canvasHeightPx));
+      }
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [readOnly, canvasWidthPx, canvasHeightPx]);
+
   const clientToMeter = (clientX: number, clientY: number) => {
     if (!svgRef.current) return { x: 2, y: 2 };
     const rect = svgRef.current.getBoundingClientRect();
-    const rawX = (clientX - rect.left) / (PIXELS_PER_METER * zoom);
-    const rawY = (clientY - rect.top) / (PIXELS_PER_METER * zoom);
+    const rawX = ((clientX - rect.left) / rect.width) * model.floorWidthM;
+    const rawY = ((clientY - rect.top) / rect.height) * model.floorLengthM;
     return {
       x:
         Math.round(
@@ -128,7 +144,7 @@ export default function Canvas2D({
 
   const pipeColors: Record<PipeType, string> = {
     gravity: "#0284C7",
-    pressure: "#184A38",
+    pressure: "var(--brand-primary)",
     air: "#06B6D4",
     drain: "#F59E0B",
   };
@@ -138,12 +154,12 @@ export default function Canvas2D({
   return (
     <div
       className={`relative w-full h-full flex flex-col overflow-hidden select-none ${
-        fullBleed ? "bg-white cad-grid" : "bg-[#F3F7F5]"
+        fullBleed ? "bg-white cad-grid" : "bg-aqua-50"
       }`}
     >
       {/* Minimal Floating Toolbar */}
       {!readOnly && (
-        <div className="absolute top-3.5 left-4 z-20 flex items-center gap-1.5 ras-glass border border-[#DDE7E3] shadow-sm rounded-2xl p-1">
+        <div className="plan-actions absolute top-3.5 left-4 z-20 flex items-center gap-1.5 ras-glass border border-aqua-line shadow-sm rounded-2xl p-1">
           <button
             type="button"
             onClick={() => {
@@ -152,8 +168,8 @@ export default function Canvas2D({
             }}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               toolMode === "select"
-                ? "bg-[#184A38] text-white shadow-xs"
-                : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+                ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
             }`}
           >
             <MousePointer className="w-3.5 h-3.5" />
@@ -167,8 +183,8 @@ export default function Canvas2D({
             }}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               toolMode === "connect"
-                ? "bg-[#2EB89A] text-white shadow-xs"
-                : "text-slate-600 hover:bg-[#EAF7F3]/70 hover:text-[#184A38]"
+                ? "bg-aqua-300 text-aqua-950 shadow-xs"
+                : "text-slate-600 hover:bg-aqua-100/70 hover:text-aqua-700"
             }`}
           >
             <Link2 className="w-3.5 h-3.5" />
@@ -176,7 +192,7 @@ export default function Canvas2D({
           </button>
 
           {toolMode === "connect" && (
-            <div className="flex items-center gap-1 pl-1.5 pr-1 border-l border-[#E2EAE7]">
+            <div className="flex items-center gap-1 pl-1.5 pr-1 border-l border-aqua-line">
               {(
                 [
                   ["gravity", "Tự chảy"],
@@ -190,7 +206,7 @@ export default function Canvas2D({
                   onClick={() => setNewPipeType(pt)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                     newPipeType === pt
-                      ? "bg-[#EAF7F3] text-[#184A38]"
+                      ? "bg-aqua-100 text-aqua-700"
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
@@ -204,33 +220,33 @@ export default function Canvas2D({
 
       {/* Drag-over Drop Banner */}
       {isDragOver && !readOnly && (
-        <div className="pointer-events-none absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-[#184A38] text-white text-xs font-bold shadow-lg border border-[#2EB89A] ras-animate-in">
+        <div className="pointer-events-none absolute top-3.5 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full bg-aqua-300 text-aqua-950 text-xs font-bold shadow-lg border border-aqua-600 ras-animate-in">
           Thả thiết bị để đặt lên bảng vẽ 2D
         </div>
       )}
 
       {/* Minimal Zoom Controls */}
-      <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1 ras-glass border border-[#DDE7E3] shadow-sm rounded-2xl px-2 py-1">
+      <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1 ras-glass border border-aqua-line shadow-sm rounded-2xl px-2 py-1">
         <button
           type="button"
           onClick={() =>
-            setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))
+            setZoom(Math.max(Math.min(0.5, fitZoom), Number((zoom - 0.1).toFixed(2))))
           }
           title="Thu nhỏ"
-          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+          className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
-        <span className="text-[11px] font-mono font-bold text-[#184A38] min-w-[42px] text-center ras-tabular">
+        <span className="text-[11px] font-mono font-bold text-aqua-700 min-w-[42px] text-center ras-tabular">
           {Math.round(zoom * 100)}%
         </span>
         <button
           type="button"
           onClick={() =>
-            setZoom((z) => Math.min(2.0, Number((z + 0.1).toFixed(2))))
+            setZoom(Math.min(2, Number((zoom + 0.1).toFixed(2))))
           }
           title="Phóng to"
-          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+          className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
@@ -238,7 +254,7 @@ export default function Canvas2D({
           type="button"
           onClick={() => setZoom(1)}
           title="Về tỷ lệ 100%"
-          className="p-1.5 text-slate-500 hover:text-[#184A38] hover:bg-[#EAF7F3]/70 rounded-xl transition cursor-pointer"
+          className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
@@ -246,7 +262,8 @@ export default function Canvas2D({
 
       {/* Draw.io-style Whiteboard Canvas Surface */}
       <div
-        className={`flex-1 overflow-auto flex items-center justify-center ${
+        ref={scrollRef}
+        className={`plan-scroll flex-1 overflow-auto flex items-center justify-center ${
           fullBleed ? "p-12" : "p-6"
         }`}
         onDragOver={(e) => {
@@ -263,13 +280,13 @@ export default function Canvas2D({
             fullBleed
               ? `rounded-2xl bg-white/85 border-2 border-dashed ${
                   isDragOver
-                    ? "border-[#2EB89A] ring-4 ring-[#2EB89A]/20 bg-[#EAF7F3]/20"
-                    : "border-[#B8CEC5] shadow-[0_8px_30px_-14px_rgba(24,74,56,0.14)]"
+                    ? "border-aqua-600 ring-4 ring-aqua-600/20 bg-aqua-100/20"
+                    : "border-aqua-200 shadow-[0_8px_30px_-14px_rgba(13,48,54,0.14)]"
                 }`
-              : `rounded-3xl bg-white shadow-[0_6px_24px_-8px_rgba(24,74,56,0.1)] border ${
+              : `rounded-3xl bg-white shadow-[0_6px_24px_-8px_rgba(13,48,54,0.1)] border ${
                   isDragOver
-                    ? "border-[#2EB89A] ring-4 ring-[#2EB89A]/20"
-                    : "border-[#DDE7E3]"
+                    ? "border-aqua-600 ring-4 ring-aqua-600/20"
+                    : "border-aqua-line"
                 }`
           }`}
           style={{
@@ -306,7 +323,7 @@ export default function Canvas2D({
                 markerHeight="4.5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#184A38" />
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--brand-primary)" />
               </marker>
             </defs>
 
@@ -378,7 +395,7 @@ export default function Canvas2D({
                 y1={connectFromEq.y * PIXELS_PER_METER}
                 x2={cursorPos.x * PIXELS_PER_METER}
                 y2={cursorPos.y * PIXELS_PER_METER}
-                stroke="#2EB89A"
+                stroke="var(--color-aqua-600)"
                 strokeWidth={2.2}
                 strokeDasharray="5 5"
               />
@@ -419,7 +436,7 @@ export default function Canvas2D({
                       <circle
                         r={wPx / 2 + 6}
                         fill="none"
-                        stroke={hasBlocking ? "#EF4444" : "#184A38"}
+                        stroke={hasBlocking ? "#EF4444" : "var(--brand-primary)"}
                         strokeWidth={2.5}
                       />
                     ) : (
@@ -430,7 +447,7 @@ export default function Canvas2D({
                         height={lPx + 10}
                         rx={16}
                         fill="none"
-                        stroke={hasBlocking ? "#EF4444" : "#184A38"}
+                        stroke={hasBlocking ? "#EF4444" : "var(--brand-primary)"}
                         strokeWidth={2.5}
                       />
                     ))}
@@ -471,14 +488,14 @@ export default function Canvas2D({
                     width={pillWidth}
                     height={24}
                     rx={12}
-                    fill={isSelected ? "#184A38" : "#FFFFFF"}
+                    fill={isSelected ? "var(--color-aqua-300)" : "white"}
                     fillOpacity={0.96}
                     stroke={
                       hasBlocking
                         ? "#EF4444"
                         : isSelected
-                          ? "#2EB89A"
-                          : "#D4E0DC"
+                          ? "var(--color-aqua-600)"
+                          : "var(--border-subtle)"
                     }
                     strokeWidth={1.2}
                   />
@@ -488,7 +505,7 @@ export default function Canvas2D({
                     textAnchor="middle"
                     fontSize={10.5}
                     fontWeight={700}
-                    fill={isSelected ? "#FFFFFF" : "#0F1E18"}
+                    fill="var(--text-primary)"
                   >
                     {eq.name}
                   </text>
