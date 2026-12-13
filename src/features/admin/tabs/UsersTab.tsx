@@ -7,12 +7,14 @@ import { Ban, ChevronDown, ChevronUp, Search, UserCheck } from "lucide-react";
 
 interface UsersTabProps {
   users: AdminUserRecord[];
+  currentUserId: string;
   onChangeRole: (userId: string, nextRole: UserRole) => void;
   onToggleStatus: (userId: string) => void;
 }
 
 export default function UsersTab({
   users,
+  currentUserId,
   onChangeRole,
   onToggleStatus,
 }: UsersTabProps) {
@@ -52,11 +54,12 @@ export default function UsersTab({
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex items-center">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
+            <Search className="w-3.5 h-3.5 text-slate-600 absolute left-3" />
             <input
               type="text"
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
+              aria-label="Tìm người dùng"
               placeholder="Tìm tên, email, SĐT..."
               className="rounded-full bg-aqua-50 border border-aqua-line pl-8 pr-3.5 py-1.5 text-xs focus:outline-none"
             />
@@ -125,14 +128,20 @@ export default function UsersTab({
             >
               <button
                 type="button"
+                aria-expanded={isExpanded}
                 onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
                 className="w-full px-5 py-3.5 grid grid-cols-12 items-center gap-3 text-left hover:bg-aqua-100/40 transition cursor-pointer"
               >
-                <span className="col-span-2 sm:col-span-1 font-mono font-bold text-slate-400 ras-tabular">
+                <span className="col-span-2 sm:col-span-1 font-mono font-bold text-slate-600 ras-tabular">
                   {u.id}
                 </span>
                 <span className="col-span-5 sm:col-span-5 font-bold text-sm text-aqua-950 truncate">
                   {u.name}
+                  {u.id === currentUserId && (
+                    <span className="ml-1.5 text-[11px] font-bold text-aqua-700">
+                      (Bạn)
+                    </span>
+                  )}
                 </span>
                 <div className="col-span-2 sm:col-span-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-aqua-100 text-aqua-700 border border-aqua-600/20">
@@ -160,7 +169,7 @@ export default function UsersTab({
                   {isExpanded ? (
                     <ChevronUp className="w-4 h-4 text-aqua-700" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                    <ChevronDown className="w-4 h-4 text-slate-600" />
                   )}
                 </div>
               </button>
@@ -199,10 +208,16 @@ export default function UsersTab({
                   <div className="flex items-center gap-2">
                     <select
                       value={u.role}
+                      disabled={u.id === currentUserId}
+                      title={
+                        u.id === currentUserId
+                          ? "Bạn không thể tự đổi vai trò của mình"
+                          : undefined
+                      }
                       onChange={(e) =>
                         onChangeRole(u.id, e.target.value as UserRole)
                       }
-                      aria-label="Đổi vai trò"
+                      aria-label={`Vai trò của ${u.name}`}
                       className="rounded-xl bg-aqua-50 border border-aqua-line px-3 py-1.5 font-bold text-slate-700"
                     >
                       <option value="customer">Customer (Cu)</option>
@@ -212,8 +227,14 @@ export default function UsersTab({
 
                     <button
                       type="button"
+                      disabled={u.id === currentUserId}
+                      title={
+                        u.id === currentUserId
+                          ? "Bạn không thể tự khóa tài khoản của mình"
+                          : undefined
+                      }
                       onClick={() => onToggleStatus(u.id)}
-                      className={`flex items-center gap-1 px-3.5 py-1.5 rounded-xl font-bold cursor-pointer ${
+                      className={`flex items-center gap-1 px-3.5 py-1.5 rounded-xl font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                         u.status === "active"
                           ? "bg-red-50 text-red-600 hover:bg-red-100"
                           : "bg-aqua-100 text-aqua-700"

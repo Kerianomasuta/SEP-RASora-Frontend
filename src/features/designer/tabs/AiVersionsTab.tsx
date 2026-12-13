@@ -10,6 +10,9 @@ interface AiVersionsTabProps {
   releases: ReleasedVersion[];
   canRelease: boolean;
   nextReleaseTag: string;
+  warningNotes: Record<string, string>;
+  unjustifiedWarnings: number;
+  onUpdateWarningNote: (findingId: string, note: string) => void;
   onAutoFixBlocking: () => void;
   onReleaseVersion: () => void;
 }
@@ -20,6 +23,9 @@ export default function AiVersionsTab({
   releases,
   canRelease,
   nextReleaseTag,
+  warningNotes,
+  unjustifiedWarnings,
+  onUpdateWarningNote,
   onAutoFixBlocking,
   onReleaseVersion,
 }: AiVersionsTabProps) {
@@ -35,8 +41,9 @@ export default function AiVersionsTab({
             <h2 className="text-lg font-bold tracking-tight text-aqua-950">
               Kiểm định thiết kế ({findings.length})
             </h2>
-            <p className="text-slate-500">
-              Mở một kết quả để xem bằng chứng và gợi ý sửa.
+            <p className="text-slate-600">
+              Bấm vào từng mục để mở bằng chứng kỹ thuật & gợi ý sửa. Mỗi cảnh
+              báo cần một giải trình trước khi phát hành.
             </p>
           </div>
           {blockingCount > 0 && (
@@ -45,8 +52,8 @@ export default function AiVersionsTab({
               onClick={onAutoFixBlocking}
               className="px-4 py-1.5 rounded-md bg-aqua-300 hover:bg-aqua-400 text-aqua-950 font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Wrench className="w-3.5 h-3.5" /> Tự động sửa {blockingCount} lỗi
-              chặn
+              <Wrench className="w-3.5 h-3.5" aria-hidden /> Xem đề xuất sửa{" "}
+              {blockingCount} lỗi chặn
             </button>
           )}
         </div>
@@ -73,7 +80,15 @@ export default function AiVersionsTab({
                     [{f.code}] {f.title}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="uppercase text-[10px]">{f.severity}</span>
+                    <span className="text-[11px]">
+                      {f.severity === "blocking"
+                        ? "Lỗi chặn"
+                        : f.severity === "warning"
+                          ? (warningNotes[f.id] ?? "").trim().length >= 10
+                            ? "Cảnh báo · đã giải trình"
+                            : "Cảnh báo · cần giải trình"
+                          : "Thông tin"}
+                    </span>
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4" />
                     ) : (
@@ -91,6 +106,24 @@ export default function AiVersionsTab({
                     </p>
                   </div>
                 )}
+                {f.severity === "warning" && (
+                  <div className="px-3.5 pb-3.5 pt-2 bg-white border-t border-slate-200/60 space-y-1">
+                    <label
+                      htmlFor={`note-${f.id}`}
+                      className="block font-bold text-slate-700"
+                    >
+                      Giải trình khi chấp nhận cảnh báo (ít nhất 10 ký tự)
+                    </label>
+                    <textarea
+                      id={`note-${f.id}`}
+                      rows={2}
+                      value={warningNotes[f.id] ?? ""}
+                      onChange={(e) => onUpdateWarningNote(f.id, e.target.value)}
+                      placeholder="Ví dụ: Trang trại có máy phát 5 kVA tự khởi động khi mất điện."
+                      className="w-full rounded-xl bg-[#F8FAF9] border border-[#E5ECE9] px-3 py-2 text-slate-800"
+                    />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -106,12 +139,19 @@ export default function AiVersionsTab({
             type="button"
             disabled={!canRelease}
             onClick={onReleaseVersion}
-            className="px-4 py-1.5 rounded-md bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 text-aqua-950 font-bold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-4 py-1.5 rounded-md bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 disabled:text-slate-600 disabled:cursor-not-allowed text-aqua-950 font-bold flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Rocket className="w-3.5 h-3.5" /> Phát hành Bản{" "}
+            <Rocket className="w-3.5 h-3.5" aria-hidden /> Phát hành Bản{" "}
             {nextReleaseTag}
           </button>
         </div>
+        {!canRelease && (
+          <p className="text-red-800 font-semibold">
+            {blockingCount > 0
+              ? `Chưa phát hành được: còn ${blockingCount} lỗi chặn.`
+              : `Chưa phát hành được: còn ${unjustifiedWarnings} cảnh báo chưa có giải trình.`}
+          </p>
+        )}
 
         <div className="space-y-2.5">
           {releases.map((rel) => (
@@ -123,7 +163,7 @@ export default function AiVersionsTab({
                 <span>
                   Bản {rel.versionTag} • Yêu cầu {rel.requestId}
                 </span>
-                <span className="text-slate-500">{rel.releasedAt}</span>
+                <span className="text-slate-600">{rel.releasedAt}</span>
               </div>
               <p className="text-slate-700">{rel.problemSolvedSummary}</p>
             </div>

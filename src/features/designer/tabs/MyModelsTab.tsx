@@ -85,13 +85,13 @@ export default function MyModelsTab({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-slate-500">
+                  <span className="text-slate-600">
                     Cập nhật: {m.updatedAt}
                   </span>
                   {isExpanded ? (
-                    <ChevronUp className="w-4 h-4 text-slate-500" />
+                    <ChevronUp className="w-4 h-4 text-slate-600" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-500" />
+                    <ChevronDown className="w-4 h-4 text-slate-600" />
                   )}
                 </div>
               </button>

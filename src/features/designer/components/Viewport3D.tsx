@@ -13,6 +13,19 @@ interface Viewport3DProps {
   onDropNewEquipment?: (type: EquipmentType, x: number, y: number) => void;
   onMoveEquipment?: (id: string, x: number, y: number) => void;
   fullBleed?: boolean;
+  /** Called when WebGL is missing or the 3D scene fails to start. */
+  onUnavailable?: () => void;
+}
+
+function hasWebgl(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      canvas.getContext("webgl2") || canvas.getContext("webgl")
+    );
+  } catch {
+    return false;
+  }
 }
 
 export default function Viewport3D({
@@ -23,7 +36,10 @@ export default function Viewport3D({
   onDropNewEquipment,
   onMoveEquipment,
   fullBleed = false,
+  onUnavailable,
 }: Viewport3DProps) {
+  const onUnavailableRef = useRef(onUnavailable);
+  onUnavailableRef.current = onUnavailable;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<RasScene | null>(null);
 
@@ -40,7 +56,15 @@ export default function Viewport3D({
   // The scene lives as long as the component; the effects below feed it.
   useEffect(() => {
     if (!containerRef.current) return;
-    const scene = new RasScene(containerRef.current);
+    let scene: RasScene;
+    try {
+      if (!hasWebgl()) throw new Error("WebGL is not available");
+      scene = new RasScene(containerRef.current);
+    } catch (error) {
+      console.warn("3D view unavailable, falling back to 2D:", error);
+      onUnavailableRef.current?.();
+      return;
+    }
     sceneRef.current = scene;
     return () => {
       sceneRef.current = null;

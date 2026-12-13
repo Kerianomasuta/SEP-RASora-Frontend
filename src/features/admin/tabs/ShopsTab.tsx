@@ -19,18 +19,17 @@ interface ShopsTabProps {
   warehouse: WarehouseItem[];
   onRestockItem: (sku: string, addQty: number) => void;
   onUpdatePrice?: (sku: string, newPrice: number) => void;
+  onSetItemHidden: (sku: string, hidden: boolean) => void;
 }
 
 export default function ShopsTab({
   warehouse,
   onRestockItem,
   onUpdatePrice,
+  onSetItemHidden,
 }: ShopsTabProps) {
   const [expandedShopId, setExpandedShopId] = useState<string | null>(
     "SHOP-03"
-  );
-  const [shopEnabledMap, setShopEnabledMap] = useState<Record<string, boolean>>(
-    {}
   );
   // Prices being typed; the shop price changes only when saved.
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
@@ -168,7 +167,7 @@ export default function ShopsTab({
                     <div className="divide-y divide-aqua-line">
                       {shopItems.map((w) => {
                         const isOut = w.stockQty === 0;
-                        const isShopActive = shopEnabledMap[w.sku] ?? !isOut;
+                        const isListed = !w.hidden;
                         const priceText =
                           priceDrafts[w.sku] ?? String(w.unitPrice);
                         const draftPrice = Number(priceText);
@@ -189,7 +188,7 @@ export default function ShopsTab({
                                   {w.sku}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-400 mt-0.5">
+                              <div className="text-[11px] text-slate-600 mt-0.5">
                                 Nhập kho gần nhất: {w.lastRestockedAt} • Tối
                                 thiểu: {w.minThreshold} cái
                               </div>
@@ -210,7 +209,7 @@ export default function ShopsTab({
                                     : "border-red-400"
                                 }`}
                               >
-                                <span className="text-slate-400">Giá bán:</span>
+                                <span className="text-slate-600">Giá bán:</span>
                                 <input
                                   type="number"
                                   min={1}
@@ -226,7 +225,7 @@ export default function ShopsTab({
                                   }
                                   className="w-24 font-mono font-bold text-aqua-700 bg-transparent focus:outline-none ras-tabular"
                                 />
-                                <span className="text-slate-400">₫</span>
+                                <span className="text-slate-600">₫</span>
                                 {!priceValid ? (
                                   <span
                                     role="alert"
@@ -249,21 +248,20 @@ export default function ShopsTab({
 
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setShopEnabledMap((prev) => ({
-                                    ...prev,
-                                    [w.sku]: !isShopActive,
-                                  }))
+                                aria-pressed={!isListed}
+                                onClick={() => onSetItemHidden(w.sku, isListed)}
+                                title={
+                                  isListed
+                                    ? "Bấm để tạm ẩn: khách sẽ không mua được"
+                                    : "Bấm để mở bán lại"
                                 }
                                 className={`px-3 py-1.5 rounded-full font-bold cursor-pointer ${
-                                  isShopActive && !isOut
+                                  isListed
                                     ? "bg-aqua-100 text-aqua-700"
-                                    : "bg-slate-100 text-slate-500"
+                                    : "bg-slate-200 text-slate-700"
                                 }`}
                               >
-                                {isShopActive && !isOut
-                                  ? "Đang mở bán"
-                                  : "Tạm ẩn"}
+                                {isListed ? "Đang mở bán" : "Đã tạm ẩn"}
                               </button>
 
                               {isOut ? (

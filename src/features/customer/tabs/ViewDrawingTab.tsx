@@ -58,7 +58,7 @@ export default function ViewDrawingTab({
       <div className="lg:col-span-8 ras-card rounded-3xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
               Phiên bản bàn giao:
             </span>
             {releases.map((rel) => (
@@ -211,6 +211,7 @@ export default function ViewDrawingTab({
             </div>
             <textarea
               rows={2}
+              aria-label="Nội dung yêu cầu chỉnh sửa"
               value={feedbackText}
               onChange={(e) => setFeedbackText(e.target.value)}
               placeholder="Nhập điểm cần thay đổi theo tình hình thực tế của bạn để Designer sửa lại..."
@@ -223,7 +224,7 @@ export default function ViewDrawingTab({
                 onSendFeedback(activeRelease.id, feedbackText.trim());
                 setFeedbackText("");
               }}
-              className="w-full py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-2 rounded-full bg-amber-700 hover:bg-amber-800 text-white font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               Gửi phản hồi cho Designer sửa lại
@@ -252,7 +253,7 @@ export default function ViewDrawingTab({
                       isCustomerMsg ? "items-end" : "items-start"
                     }`}
                   >
-                    <span className="text-[10px] font-bold text-slate-400 px-1.5 mb-0.5">
+                    <span className="text-[10px] font-bold text-slate-600 px-1.5 mb-0.5">
                       {m.senderName}
                     </span>
                     <div
@@ -271,6 +272,7 @@ export default function ViewDrawingTab({
             <div className="flex gap-2 pt-1">
               <input
                 type="text"
+                aria-label="Tin nhắn cho Designer"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Nhắn tin cho Designer..."

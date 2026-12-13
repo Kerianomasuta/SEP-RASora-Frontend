@@ -87,3 +87,25 @@ test("sample orders add up", () => {
     assert.equal(o.totalAmount, parts + o.designBalanceDue, o.id);
   }
 });
+
+test("a hidden product is not offered to the customer", async () => {
+  const { buildOrderQuote } = await import("../src/lib/orderQuote.ts");
+  const { INITIAL_RELEASES, INITIAL_WAREHOUSE, INITIAL_REQUESTS } = await import(
+    "../src/data/mockData.ts"
+  );
+  const release = INITIAL_RELEASES[INITIAL_RELEASES.length - 1];
+  const sku = release.snapshotModel.equipments[0].sku;
+  const warehouse = INITIAL_WAREHOUSE.map((w) =>
+    w.sku === sku ? { ...w, hidden: true, stockQty: 50 } : w
+  );
+  const quote = buildOrderQuote({
+    release,
+    request: INITIAL_REQUESTS.find((r) => r.id === release.requestId),
+    warehouse,
+    orders: [],
+  });
+  const line = quote.lines.find((l) => l.sku === sku);
+  assert.equal(line.status, "hidden");
+  assert.equal(line.selected, false);
+  assert.ok(!quote.items.some((i) => i.sku === sku));
+});

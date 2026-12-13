@@ -12,12 +12,19 @@ import {
   Wallet,
 } from "lucide-react";
 
+type TxStatus = "paid" | "pending" | "failed" | "refunded";
+
 interface RevenueTabProps {
   orders: OrderRecord[];
   requests: ConsultationRequest[];
 }
 
-export default function RevenueTab({ orders, requests }: RevenueTabProps) {
+export default function RevenueTab({
+  orders: allOrders,
+  requests,
+}: RevenueTabProps) {
+  // Cancelled orders are refunded, so they do not count as revenue.
+  const orders = allOrders.filter((o) => o.shippingStatus !== "cancelled");
   const [txStatusFilter, setTxStatusFilter] = useState<
     "all" | "paid" | "pending" | "failed"
   >("all");
@@ -40,14 +47,16 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
   const platformFeeRevenue = Math.round(totalPlatformGmv * 0.1);
 
   const allTransactions = [
-    ...orders.map((o) => ({
+    ...allOrders.map((o) => ({
       id: `TX-${o.id}`,
       refCode: o.id,
       type: "Tất toán Bản vẽ & Mua Thiết bị",
       payer: o.customerName,
       amount: o.totalAmount,
       gateway: "PayOS QR",
-      status: o.paymentStatus || "paid",
+      status: (o.shippingStatus === "cancelled"
+        ? "refunded"
+        : o.paymentStatus || "paid") as TxStatus,
       time: o.createdAt,
       detailText: `Tất toán bản vẽ ${o.versionTag}: ${formatVnd(o.designBalanceDue)} + Mua ${o.items.length} mã linh kiện: ${formatVnd(o.componentsTotal)}. Kho xuất: ${o.nearestWarehouse ?? "Nhận tại kho"} (Geohash: ${o.geohash ?? "—"}).`,
     })),
@@ -58,7 +67,7 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
       payer: r.customerName,
       amount: r.depositPaidVnd,
       gateway: "PayOS QR",
-      status: (idx === 1 ? "pending" : "paid") as "paid" | "pending" | "failed",
+      status: (idx === 1 ? "pending" : "paid") as TxStatus,
       time: r.createdAt,
       detailText: `Đặt cọc thiết kế hệ thống ${r.fishSpecies} (${r.scaleKg}kg - Nước ngọt). Tổng phí bản vẽ: ${formatVnd(r.designFeeVnd)}, còn lại thu sau khi nghiệm thu: ${formatVnd(r.designFeeVnd - r.depositPaidVnd)}.`,
     })),
@@ -242,12 +251,15 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
                             ? "bg-emerald-500"
                             : tx.status === "pending"
                               ? "bg-amber-500"
-                              : "bg-red-500"
+                              : tx.status === "refunded"
+                                ? "bg-slate-500"
+                                : "bg-red-500"
                         }`}
                       />
                       {tx.status === "paid" && "Đã thanh toán"}
                       {tx.status === "pending" && "Đang chờ"}
                       {tx.status === "failed" && "Thất bại"}
+                      {tx.status === "refunded" && "Đã hủy, hoàn tiền"}
                     </span>
                   </div>
 
@@ -258,7 +270,7 @@ export default function RevenueTab({ orders, requests }: RevenueTabProps) {
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4 text-aqua-700 shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-slate-600 shrink-0" />
                     )}
                   </div>
                 </button>

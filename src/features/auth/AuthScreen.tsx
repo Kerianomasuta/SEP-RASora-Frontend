@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { AuthProvider, UserRole, UserSession } from "@/types/ras";
+import { AuthProvider, UserRole } from "@/types/ras";
+import { isValidVnPhone, SignInInput } from "@/lib/accounts";
 import RasoraLogo from "@/components/common/RasoraLogo";
 import {
   Mail,
@@ -25,10 +26,12 @@ import {
 } from "lucide-react";
 
 interface AuthScreenProps {
-  onLoginSuccess: (session: UserSession) => void;
+  /** Returns an error to show, or null when signed in. */
+  onSignIn: (input: SignInInput) => string | null;
 }
 
-export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
+export default function AuthScreen({ onSignIn }: AuthScreenProps) {
+  const [authError, setAuthError] = useState<string | null>(null);
   const [mode, setMode] = useState<"login" | "register" | "reset">("login");
   const [selectedRole, setSelectedRole] = useState<UserRole>("designer");
 
@@ -51,29 +54,43 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
     setSelectedRole(role);
     if (role === "customer") {
       setFullName("Trần Minh Quân");
-      setEmail("minhquan.farm@rasora.vn");
+      setEmail("quan.aquafarm@gmail.com");
     } else if (role === "designer") {
       setFullName("Nguyễn Trung Kiên");
       setEmail("kiennt.designer@rasora.vn");
     } else {
-      setFullName("Quản trị viên Hệ thống");
-      setEmail("admin.warehouse@rasora.vn");
+      setFullName("Trần Quản Trị");
+      setEmail("admin@rasora.vn");
     }
   };
 
   const finishAuth = (provider: AuthProvider, roleOverride?: UserRole) => {
-    const finalRole =
-      mode === "register" ? "customer" : (roleOverride ?? selectedRole);
-    onLoginSuccess({
-      id: `usr-${Date.now().toString().slice(-4)}`,
-      name: fullName,
-      email,
-      phone,
-      address,
-      role: finalRole,
-      authProvider: provider,
-    });
+    const register = mode === "register";
+    if (register && !isValidVnPhone(phone)) {
+      setAuthError("Số điện thoại chưa đúng: cần 10 chữ số, bắt đầu bằng 0.");
+      return;
+    }
+    setAuthError(
+      onSignIn({
+        email,
+        name: fullName,
+        phone,
+        address,
+        role: register ? "customer" : (roleOverride ?? selectedRole),
+        provider,
+        register,
+      })
+    );
   };
+
+  const errorBanner = authError && (
+    <p
+      role="alert"
+      className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-800"
+    >
+      {authError}
+    </p>
+  );
 
   return (
     <div className="min-h-screen w-full bg-aqua-50 flex items-center justify-center p-4 sm:p-8 select-none">
@@ -221,6 +238,7 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
                   </button>
                 </div>
 
+                {errorBanner}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -229,31 +247,34 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
                   className="space-y-3.5"
                 >
                   <div className="relative flex items-center">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-4" />
+                    <Mail className="w-4 h-4 text-slate-600 absolute left-4" />
                     <input
                       type="text"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      aria-label="Email đăng nhập"
                       placeholder="Email đăng nhập"
                       className="w-full rounded-2xl bg-aqua-50 border border-aqua-line pl-11 pr-4 py-3 text-xs font-medium text-aqua-950 focus:bg-white"
                     />
                   </div>
 
                   <div className="relative flex items-center">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-4" />
+                    <Lock className="w-4 h-4 text-slate-600 absolute left-4" />
                     <input
                       type={showPassword ? "text" : "password"}
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      aria-label="Mật khẩu"
                       placeholder="Mật khẩu"
                       className="w-full rounded-2xl bg-aqua-50 border border-aqua-line pl-11 pr-11 py-3 text-xs font-medium text-aqua-950 focus:bg-white"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      className="absolute right-4 text-slate-600 hover:text-slate-900 cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -264,10 +285,13 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
                   </div>
 
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-400">Bảo mật OAuth2 / OTP</span>
+                    <span className="text-slate-600">Bảo mật OAuth2 / OTP</span>
                     <button
                       type="button"
-                      onClick={() => setMode("reset")}
+                      onClick={() => {
+                        setAuthError(null);
+                        setMode("reset");
+                      }}
                       className="font-bold text-aqua-700 hover:underline cursor-pointer"
                     >
                       Quên mật khẩu?
@@ -288,7 +312,7 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
                   onClick={() => finishAuth("google")}
                   className="w-full py-2.5 rounded-full bg-aqua-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  <span className="w-4 h-4 rounded-full bg-[#3898EC] text-white text-[10px] flex items-center justify-center font-extrabold">
+                  <span className="w-4 h-4 rounded-full bg-[#1E6FD9] text-white text-[10px] flex items-center justify-center font-extrabold">
                     G
                   </span>
                   <span>
@@ -300,7 +324,10 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
                   Chưa có tài khoản khách hàng?{" "}
                   <button
                     type="button"
-                    onClick={() => setMode("register")}
+                    onClick={() => {
+                      setAuthError(null);
+                      setMode("register");
+                    }}
                     className="font-bold text-aqua-700 hover:underline cursor-pointer"
                   >
                     Đăng ký ngay →
@@ -309,6 +336,7 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
               </>
             )}
 
+            {mode === "register" && errorBanner}
             {mode === "register" && (
               <form
                 onSubmit={(e) => {
@@ -320,23 +348,25 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
               >
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="relative flex items-center">
-                    <User className="w-3.5 h-3.5 text-slate-400 absolute left-3.5" />
+                    <User className="w-3.5 h-3.5 text-slate-600 absolute left-3.5" />
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
+                      aria-label="Họ và tên"
                       placeholder="Họ và tên"
                       className="w-full rounded-2xl bg-aqua-50 border border-slate-200 pl-9 pr-3 py-2.5"
                     />
                   </div>
                   <div className="relative flex items-center">
-                    <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3.5" />
+                    <Lock className="w-3.5 h-3.5 text-slate-600 absolute left-3.5" />
                     <input
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      aria-label="Mật khẩu"
                       placeholder="Mật khẩu"
                       className="w-full rounded-2xl bg-aqua-50 border border-slate-200 pl-9 pr-3 py-2.5"
                     />
@@ -345,12 +375,17 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
 
                 <div className="flex gap-2">
                   <div className="relative flex-1 flex items-center">
-                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3.5" />
+                    <Mail className="w-3.5 h-3.5 text-slate-600 absolute left-3.5" />
                     <input
                       type="email"
                       required
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setEmailOtpSent(false);
+                        setEmailOtpVerified(false);
+                      }}
+                      aria-label="Email"
                       placeholder="Email"
                       className="w-full rounded-2xl bg-aqua-50 border border-slate-200 pl-9 pr-3 py-2.5"
                     />
@@ -380,12 +415,17 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
 
                 <div className="flex gap-2">
                   <div className="relative flex-1 flex items-center">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3.5" />
+                    <Phone className="w-3.5 h-3.5 text-slate-600 absolute left-3.5" />
                     <input
                       type="text"
                       required
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        setSmsOtpSent(false);
+                        setSmsOtpVerified(false);
+                      }}
+                      aria-label="Số điện thoại"
                       placeholder="Số điện thoại"
                       className="w-full rounded-2xl bg-aqua-50 border border-slate-200 pl-9 pr-3 py-2.5"
                     />
@@ -414,12 +454,13 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
                 </div>
 
                 <div className="relative flex items-center">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3.5" />
+                  <MapPin className="w-3.5 h-3.5 text-slate-600 absolute left-3.5" />
                   <input
                     type="text"
                     required
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
+                    aria-label="Địa chỉ trang trại"
                     placeholder="Địa chỉ trang trại"
                     className="w-full rounded-2xl bg-aqua-50 border border-slate-200 pl-9 pr-3 py-2.5"
                   />
@@ -450,9 +491,10 @@ export default function AuthScreen({ onLoginSuccess }: AuthScreenProps) {
             {mode === "reset" && (
               <div className="space-y-3.5 text-xs">
                 <div className="relative flex items-center">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-4" />
+                  <Mail className="w-4 h-4 text-slate-600 absolute left-4" />
                   <input
                     type="email"
+                    aria-label="Email khôi phục mật khẩu"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-2xl bg-aqua-50 border border-slate-200 pl-11 pr-4 py-2.5"

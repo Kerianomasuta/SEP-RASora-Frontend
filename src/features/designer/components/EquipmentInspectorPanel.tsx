@@ -67,12 +67,17 @@ export default function EquipmentInspectorPanel({
         </button>
       </div>
 
-      {activeTab === "properties" && !selectedEquipment && <p className="p-4 text-sm text-slate-600">Thêm thiết bị để chỉnh thông số.</p>}
+      {activeTab === "properties" && !selectedEquipment && (
+        <p className="p-4 text-sm text-slate-600 leading-relaxed">
+          Chưa chọn thiết bị nào. Bấm vào một thiết bị trên bản vẽ (hoặc dùng
+          phím Tab rồi Enter) để xem và sửa thuộc tính.
+        </p>
+      )}
       {activeTab === "properties" && selectedEquipment && (
         <div className="flex-1 overflow-y-auto space-y-3 p-3">
           <div className="p-3.5 rounded-lg bg-aqua-50 border border-aqua-line flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Thiết bị đang chọn
               </div>
               <div className="font-extrabold text-sm text-aqua-950 mt-0.5">
@@ -95,7 +100,7 @@ export default function EquipmentInspectorPanel({
                 type="button"
                 onClick={() => onDeleteEquipment(selectedEquipment.id)}
                 title="Xóa thiết bị"
-                className="p-2 rounded-md bg-white border border-aqua-line hover:bg-red-50 hover:border-red-200 text-slate-400 hover:text-red-600 transition cursor-pointer"
+                className="p-2 rounded-md bg-white border border-aqua-line hover:bg-red-50 hover:border-red-200 text-slate-600 hover:text-red-600 transition cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -232,6 +237,7 @@ export default function EquipmentInspectorPanel({
                   <input
                     aria-label="Cao độ đáy (m)"
                     type="range"
+                    aria-valuetext={`+${selectedEquipment.elevation} m`}
                     min={0}
                     max={1.5}
                     step={0.05}

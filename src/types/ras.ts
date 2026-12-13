@@ -100,6 +100,8 @@ export interface RasModel {
   equipments: RasEquipment[];
   pipes: RasPipe[];
   fishLoad: FishLoadConfig;
+  /** Designer's written reason for accepting each warning, keyed by finding id. */
+  warningNotes?: Record<string, string>;
 }
 
 export type FindingSeverity =
@@ -158,6 +160,8 @@ export interface ChatMessage {
 export interface ConsultationRequest {
   id: string;
   customerName: string;
+  /** Owner's login email: a customer only sees their own requests. */
+  customerEmail?: string;
   fishSpecies: string;
   scaleKg: number;
   areaDimensions: string;
@@ -217,12 +221,16 @@ export interface WarehouseItem {
   lastRestockedAt: string;
   geohash: string;
   warehouseLocation: string;
+  /** Hidden by an admin: customers cannot buy it. Missing means listed. */
+  hidden?: boolean;
 }
 
 export interface OrderRecord {
   id: string;
   requestId?: string;
   customerName: string;
+  /** Buyer's login email: a customer only sees their own orders. */
+  customerEmail?: string;
   recipientName: string;
   phone: string;
   versionTag: string;

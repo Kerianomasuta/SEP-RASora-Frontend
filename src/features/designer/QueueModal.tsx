@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { ConsultationRequest } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import Modal from "@/components/common/Modal";
 
 interface QueueModalProps {
   requests: ConsultationRequest[];
@@ -28,28 +29,17 @@ export default function QueueModal({
   const [chatDraft, setChatDraft] = useState("");
 
   return (
-    <div className="fixed inset-0 z-50 bg-aqua-950/45 backdrop-blur-xs flex items-center justify-center p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="designer-queue-title" className="max-h-full overflow-y-auto bg-white rounded-xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-aqua-line space-y-4 text-xs ras-animate-in">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 id="designer-queue-title" className="text-base font-extrabold text-aqua-950">
-              Hàng đợi yêu cầu thiết kế
-            </h2>
-            <p className="text-slate-500">
-              Đang nhận: <strong>{myClaimedCount}/3</strong> • Bấm vào từng yêu
-              cầu để xem chi tiết
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng hàng đợi"
-            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
+    <Modal
+      title="Hàng đợi yêu cầu thiết kế (tối đa 3 yêu cầu/Designer)"
+      description={
+        <>
+          Đang nhận: <strong>{myClaimedCount}/3</strong> • Bấm vào từng yêu cầu
+          để xem chi tiết
+        </>
+      }
+      onClose={onClose}
+      widthClass="max-w-2xl"
+    >
         <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
           {requests.map((req) => {
             const isExpanded = expandedQueueReqId === req.id;
@@ -60,10 +50,10 @@ export default function QueueModal({
               >
                 <button
                   type="button"
+                  aria-expanded={isExpanded}
                   onClick={() =>
                     setExpandedQueueReqId(isExpanded ? null : req.id)
                   }
-                  aria-expanded={isExpanded}
                   className="w-full p-3 flex flex-wrap gap-2 items-center justify-between text-left hover:bg-aqua-100/50 transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
@@ -79,9 +69,9 @@ export default function QueueModal({
                       Cọc: {formatVnd(req.depositPaidVnd)}
                     </span>
                     {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-slate-400" />
+                      <ChevronUp className="w-4 h-4 text-slate-600" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 text-slate-600" />
                     )}
                   </div>
                 </button>
@@ -101,7 +91,7 @@ export default function QueueModal({
                         type="button"
                         disabled={myClaimedCount >= 3}
                         onClick={() => onClaimRequest(req)}
-                        className="px-4 py-2 rounded-full bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-300 text-aqua-950 font-bold cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 disabled:text-slate-600 text-aqua-950 font-bold cursor-pointer"
                       >
                         Nhận yêu cầu từ Queue & Tạo Workspace →
                       </button>
@@ -128,6 +118,7 @@ export default function QueueModal({
                         <div className="flex gap-2">
                           <input
                             type="text"
+                            aria-label={`Tin nhắn gửi khách hàng về ${req.id}`}
                             value={chatDraft}
                             onChange={(e) => setChatDraft(e.target.value)}
                             placeholder="Trao đổi với Customer để bổ sung yêu cầu..."
@@ -153,7 +144,6 @@ export default function QueueModal({
             );
           })}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

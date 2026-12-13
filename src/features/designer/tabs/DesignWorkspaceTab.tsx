@@ -24,9 +24,11 @@ import {
   Minimize2,
   PanelRight,
   PanelsTopLeft,
+  Redo2,
   Rocket,
   SlidersHorizontal,
   Trash2,
+  Undo2,
 } from "lucide-react";
 
 const Viewport3D = dynamic(() => import("../components/Viewport3D"), {
@@ -56,6 +58,11 @@ interface DesignWorkspaceTabProps {
   onDeletePipe: (pipeId: string) => void;
   onAutoFixBlocking: () => void;
   onReleaseVersion: () => void;
+  unjustifiedWarnings: number;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
 export default function DesignWorkspaceTab({
@@ -77,6 +84,11 @@ export default function DesignWorkspaceTab({
   onDeletePipe,
   onAutoFixBlocking,
   onReleaseVersion,
+  unjustifiedWarnings,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
 }: DesignWorkspaceTabProps) {
   const [viewMode, setViewMode] = useState<"2d" | "3d" | "split">("3d");
   const [panel, setPanel] = useState<"drawing" | "library" | "inspector">(
@@ -105,11 +117,45 @@ export default function DesignWorkspaceTab({
     [onSelectEq]
   );
 
+  const [webglFailed, setWebglFailed] = useState(false);
+  // Without WebGL the 3D view cannot start: fall back to the 2D plan.
+  const handleWebglUnavailable = () => {
+    setWebglFailed(true);
+    setViewMode("2d");
+  };
+
   const releaseLabel = canRelease
     ? `Phát hành ${nextReleaseTag}`
     : blockingCount > 0
       ? `${blockingCount} lỗi chặn`
-      : "Chờ giải trình";
+      : unjustifiedWarnings > 0
+        ? `Chờ giải trình (${unjustifiedWarnings})`
+        : "Chờ giải trình";
+
+  const undoButtons = (
+    <div className="flex items-center gap-1" role="group" aria-label="Hoàn tác">
+      <button
+        type="button"
+        onClick={onUndo}
+        disabled={!canUndo}
+        title="Hoàn tác (Ctrl+Z)"
+        aria-label="Hoàn tác (Ctrl+Z)"
+        className={styles.action}
+      >
+        <Undo2 size={15} aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={onRedo}
+        disabled={!canRedo}
+        title="Làm lại (Ctrl+Y)"
+        aria-label="Làm lại (Ctrl+Y)"
+        className={styles.action}
+      >
+        <Redo2 size={15} aria-hidden />
+      </button>
+    </div>
+  );
 
   return (
     <section
@@ -211,6 +257,7 @@ export default function DesignWorkspaceTab({
                 <button
                   key={key}
                   type="button"
+                  disabled={key !== "2d" && webglFailed}
                   aria-pressed={viewMode === key}
                   onClick={() => setViewMode(key)}
                 >
@@ -219,18 +266,30 @@ export default function DesignWorkspaceTab({
                 </button>
               ))}
             </div>
-            {fullscreen && (
-              <button
-                type="button"
-                className={styles.inspectorSwitch}
-                aria-pressed={showInspector}
-                onClick={() => setShowInspector(!showInspector)}
-                title="Bảng thông số"
-              >
-                <PanelRight size={16} />
-              </button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {undoButtons}
+              {fullscreen && (
+                <button
+                  type="button"
+                  className={styles.inspectorSwitch}
+                  aria-pressed={showInspector}
+                  onClick={() => setShowInspector(!showInspector)}
+                  title="Bảng thông số"
+                >
+                  <PanelRight size={16} />
+                </button>
+              )}
+            </div>
           </div>
+          {webglFailed && (
+            <p
+              role="status"
+              className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs font-semibold text-amber-900"
+            >
+              Trình duyệt này không chạy được 3D (WebGL), nên đang hiện mặt bằng
+              2D. Mọi chức năng thiết kế vẫn dùng được.
+            </p>
+          )}
           <div className={styles.stage} data-split={viewMode === "split"}>
             {viewMode !== "3d" && (
               <Canvas2D
@@ -254,6 +313,7 @@ export default function DesignWorkspaceTab({
                 onMoveEquipment={onMoveEquipment}
                 findings={findings}
                 fullBleed={fullscreen}
+                onUnavailable={handleWebglUnavailable}
               />
             )}
           </div>

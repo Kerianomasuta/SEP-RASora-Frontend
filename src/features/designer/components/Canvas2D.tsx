@@ -60,6 +60,9 @@ export default function Canvas2D({
     null
   );
   const [isDragOver, setIsDragOver] = useState(false);
+  // A pipe is selected first and deleted with a separate button or key.
+  const [selectedPipeId, setSelectedPipeId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const canvasWidthPx = model.floorWidthM * PIXELS_PER_METER;
   const canvasHeightPx = model.floorLengthM * PIXELS_PER_METER;
@@ -179,6 +182,52 @@ export default function Canvas2D({
   };
 
   const connectFromEq = model.equipments.find((e) => e.id === connectFromId);
+  const selectedPipe = model.pipes.find((p) => p.id === selectedPipeId);
+  const nameOf = (id: string) =>
+    model.equipments.find((e) => e.id === id)?.name ?? "?";
+
+  const deleteSelectedPipe = () => {
+    if (!selectedPipe || readOnly) return;
+    onDeletePipe(selectedPipe.id);
+    setSelectedPipeId(null);
+  };
+
+  // Arrow keys move the focused equipment 0.1 m (0.5 m with Shift).
+  const handleEquipmentKeyDown = (e: React.KeyboardEvent, eq: RasEquipment) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!readOnly && toolMode === "connect") {
+        if (!connectFromId) setConnectFromId(eq.id);
+        else if (connectFromId !== eq.id) {
+          onAddPipe(connectFromId, eq.id, newPipeType);
+          setConnectFromId(null);
+        }
+      } else {
+        onSelect(eq.id);
+      }
+      return;
+    }
+    const step = e.shiftKey ? 0.5 : 0.1;
+    const delta: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const move = delta[e.key];
+    if (!move || readOnly) return;
+    e.preventDefault();
+    onSelect(eq.id);
+    const next = placeOnFloor(
+      eq.x + move[0],
+      eq.y + move[1],
+      eq.width / 2,
+      eq.length / 2
+    );
+    if (next.x !== eq.x || next.y !== eq.y) {
+      onMoveEquipment(eq.id, next.x, next.y);
+    }
+  };
 
   return (
     <div
@@ -255,6 +304,32 @@ export default function Canvas2D({
         </div>
       )}
 
+      {selectedPipe && !readOnly && (
+        <div
+          role="group"
+          aria-label="Ống đang chọn"
+          className="absolute bottom-3.5 left-4 z-20 flex items-center gap-2 ras-glass border border-aqua-line shadow-sm rounded-2xl pl-3 pr-1 py-1 text-xs"
+        >
+          <span className="font-semibold text-slate-700">
+            Ống {nameOf(selectedPipe.fromId)} → {nameOf(selectedPipe.toId)}
+          </span>
+          <button
+            type="button"
+            onClick={deleteSelectedPipe}
+            className="px-3 py-1 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
+          >
+            Xóa ống
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPipeId(null)}
+            className="px-2.5 py-1 rounded-xl text-slate-600 hover:bg-slate-100 font-bold cursor-pointer"
+          >
+            Bỏ chọn
+          </button>
+        </div>
+      )}
+
       {/* Minimal Zoom Controls */}
       <div className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1 ras-glass border border-aqua-line shadow-sm rounded-2xl px-2 py-1">
         <button
@@ -263,7 +338,8 @@ export default function Canvas2D({
             setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))
           }
           title="Thu nhỏ"
-          className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
+          aria-label="Thu nhỏ"
+          className="p-1.5 text-slate-600 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
@@ -276,7 +352,8 @@ export default function Canvas2D({
             setZoom((z) => Math.min(3, Number((z + 0.1).toFixed(2))))
           }
           title="Phóng to"
-          className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
+          aria-label="Phóng to"
+          className="p-1.5 text-slate-600 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
@@ -284,7 +361,8 @@ export default function Canvas2D({
           type="button"
           onClick={() => setZoom(1)}
           title="Vừa khung nhìn"
-          className="p-1.5 text-slate-500 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
+          aria-label="Vừa khung nhìn"
+          className="p-1.5 text-slate-600 hover:text-aqua-700 hover:bg-aqua-100/70 rounded-xl transition cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
@@ -325,7 +403,7 @@ export default function Canvas2D({
           }}
         >
           {/* Floor boundary dimension label (Draw.io page tag) */}
-          <div className="pointer-events-none absolute -top-6 left-1 flex items-center gap-2 text-[11px] font-mono font-bold text-slate-400 ras-tabular">
+          <div className="pointer-events-none absolute -top-6 left-1 flex items-center gap-2 text-[11px] font-mono font-bold text-slate-600 ras-tabular">
             <span>
               Mặt bằng {model.floorWidthM}m × {model.floorLengthM}m (1 ô = 1m)
             </span>
@@ -341,6 +419,7 @@ export default function Canvas2D({
             onPointerUp={() => setDraggingId(null)}
             onPointerCancel={() => setDraggingId(null)}
             onClick={() => {
+              setSelectedPipeId(null);
               if (toolMode === "select") onSelect(null);
             }}
           >
@@ -382,9 +461,28 @@ export default function Canvas2D({
                   key={pipe.id}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!readOnly) onDeletePipe(pipe.id);
+                    if (!readOnly) setSelectedPipeId(pipe.id);
                   }}
-                  className={readOnly ? "" : "cursor-pointer group"}
+                  onKeyDown={(e) => {
+                    if (readOnly) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedPipeId(pipe.id);
+                    } else if (
+                      (e.key === "Delete" || e.key === "Backspace") &&
+                      selectedPipeId === pipe.id
+                    ) {
+                      e.preventDefault();
+                      deleteSelectedPipe();
+                    }
+                  }}
+                  onFocus={() => setFocusedId(pipe.id)}
+                  onBlur={() => setFocusedId(null)}
+                  tabIndex={readOnly ? undefined : 0}
+                  role={readOnly ? undefined : "button"}
+                  aria-pressed={readOnly ? undefined : selectedPipeId === pipe.id}
+                  aria-label={`Ống ${from.name} → ${to.name}`}
+                  className={readOnly ? "" : "cursor-pointer group outline-none"}
                 >
                   <line
                     x1={x1}
@@ -392,8 +490,14 @@ export default function Canvas2D({
                     x2={x2}
                     y2={y2}
                     stroke={hasGravityError ? "#EF4444" : color}
-                    strokeOpacity={0.14}
-                    strokeWidth={10}
+                    strokeOpacity={
+                      selectedPipeId === pipe.id || focusedId === pipe.id
+                        ? 0.45
+                        : 0.14
+                    }
+                    strokeWidth={
+                      selectedPipeId === pipe.id || focusedId === pipe.id ? 14 : 10
+                    }
                     strokeLinecap="round"
                   />
                   <line
@@ -406,7 +510,7 @@ export default function Canvas2D({
                     strokeDasharray={pipe.type === "air" ? "4 4" : "none"}
                     markerEnd="url(#arrow-flow)"
                   />
-                  {/* Tiny subtle dot on midpoint (click to delete) */}
+                  {/* Midpoint handle: click to select the pipe */}
                   <circle
                     cx={midX}
                     cy={midY}
@@ -460,9 +564,34 @@ export default function Canvas2D({
                   key={eq.id}
                   transform={`translate(${cx}, ${cy})`}
                   onPointerDown={(e) => handlePointerDownEquipment(e, eq)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="cursor-pointer touch-none"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedPipeId(null);
+                  }}
+                  onKeyDown={(e) => handleEquipmentKeyDown(e, eq)}
+                  onFocus={() => setFocusedId(eq.id)}
+                  onBlur={() => setFocusedId(null)}
+                  tabIndex={0}
+                  role="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${eq.name}, tọa độ ${eq.x} m, ${eq.y} m${
+                    hasBlocking ? ", có lỗi chặn" : ""
+                  }. Phím mũi tên để di chuyển.`}
+                  className="cursor-pointer touch-none outline-none"
                 >
+                  {focusedId === eq.id && (
+                    <rect
+                      x={-wPx / 2 - 9}
+                      y={-lPx / 2 - 9}
+                      width={wPx + 18}
+                      height={lPx + 18}
+                      rx={18}
+                      fill="none"
+                      stroke="#0F1E18"
+                      strokeWidth={2}
+                      strokeDasharray="5 3"
+                    />
+                  )}
                   {(isSelected || isConnectSource || hasBlocking) &&
                     (isRound ? (
                       <circle

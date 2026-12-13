@@ -481,6 +481,7 @@ export const INITIAL_REQUESTS: ConsultationRequest[] = [
   {
     id: "REQ-2026-01",
     customerName: "Trần Minh Quân (Củ Chi)",
+    customerEmail: "quan.aquafarm@gmail.com",
     fishSpecies: "Cá Chình Bông Nước Ngọt",
     scaleKg: 380,
     areaDimensions: "14m x 9m (126m²)",
@@ -519,6 +520,7 @@ export const INITIAL_REQUESTS: ConsultationRequest[] = [
   {
     id: "REQ-2026-02",
     customerName: "Lê Hoàng Nam (Bình Dương)",
+    customerEmail: "nam.freshwater@gmail.com",
     fishSpecies: "Cá Lăng Nha Nước Ngọt",
     scaleKg: 500,
     areaDimensions: "15m x 10m (150m²)",
@@ -740,6 +742,7 @@ export const INITIAL_ORDERS: OrderRecord[] = [
   {
     id: "ORD-RAS-8821",
     customerName: "Phạm Quốc Bảo",
+    customerEmail: "bao.pham@gmail.com",
     recipientName: "Phạm Quốc Bảo",
     phone: "0908 112 334",
     versionTag: "A1",
@@ -766,6 +769,7 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     id: "ORD-RAS-8822",
     requestId: "REQ-2026-01",
     customerName: "Trần Minh Quân",
+    customerEmail: "quan.aquafarm@gmail.com",
     recipientName: "Trần Minh Quân",
     phone: "0908 552 119",
     versionTag: "A1",

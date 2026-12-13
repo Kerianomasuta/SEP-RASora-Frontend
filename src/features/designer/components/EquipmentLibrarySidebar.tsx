@@ -114,6 +114,7 @@ export default function EquipmentLibrarySidebar({
                       draggable
                       className={`${styles.item} group`}
                       title={item.description}
+                      aria-label={`Thêm ${item.label} vào bản vẽ`}
                       onDragStart={(event) =>
                         event.dataTransfer.setData(
                           "application/ras-equipment",
@@ -141,7 +142,7 @@ export default function EquipmentLibrarySidebar({
                         <strong className="line-clamp-2">{item.label}</strong>
                         <small>{item.defaultCapacity}</small>
                       </span>
-                      <Plus size={13} className="ml-auto shrink-0 text-slate-500" />
+                      <Plus size={13} className="ml-auto shrink-0 text-slate-500" aria-hidden />
                     </button>
                   )
                 )}

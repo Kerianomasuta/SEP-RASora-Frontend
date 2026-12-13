@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import {
   ConsultationRequest,
   OrderRecord,
@@ -10,6 +10,7 @@ import {
 } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";
 import { buildOrderQuote, OrderQuote } from "@/lib/orderQuote";
+import { isValidVnPhone } from "@/lib/accounts";
 import {
   AlertCircle,
   CheckCircle2,
@@ -63,10 +64,17 @@ export default function CustomerOrdersTab({
     session.name || "Trần Minh Quân"
   );
   const [shipPhone, setShipPhone] = useState(session.phone || "0908 552 119");
-  const [shipPhoneOtpVerified, setShipPhoneOtpVerified] = useState(false);
+  // The number the OTP was confirmed for: editing the number voids it.
+  const [otpVerifiedFor, setOtpVerifiedFor] = useState<string | null>(null);
   const [shippingAddress, setShippingAddress] = useState(
     session.address || "Xã Tân Thạnh Đông, H. Củ Chi, TP.HCM"
   );
+  const phoneDigits = shipPhone.replace(/[\s.-]/g, "");
+  const phoneValid = isValidVnPhone(shipPhone);
+  const shipPhoneOtpVerified = phoneValid && otpVerifiedFor === phoneDigits;
+  const addressMissing =
+    deliveryMethod === "shipping" && !shippingAddress.trim();
+  const fieldId = useId();
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
   const quote = activeRelease
@@ -125,6 +133,7 @@ export default function CustomerOrdersTab({
                     {inStock ? (
                       <input
                         type="checkbox"
+                        aria-label={`Mua ${item.name}`}
                         checked={item.selected}
                         onChange={(e) =>
                           setExcludedSkus((prev) => ({
@@ -151,9 +160,13 @@ export default function CustomerOrdersTab({
                         <span className="text-[10px] text-slate-600 font-semibold">
                           Đã đặt trong đơn #{item.orderId}
                         </span>
+                      ) : item.status === "hidden" ? (
+                        <span className="text-[10px] text-red-700 font-bold">
+                          Tạm ngừng bán (Không đề xuất)
+                        </span>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-red-600 font-bold">
+                          <span className="text-[10px] text-red-700 font-bold">
                             Hết hàng (Không đề xuất)
                           </span>
                           <button
@@ -207,10 +220,14 @@ export default function CustomerOrdersTab({
 
           <div className="space-y-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label
+                htmlFor={`${fieldId}-name`}
+                className="block text-[11px] font-bold text-slate-600 mb-1"
+              >
                 Họ và tên người nhận hàng:
               </label>
               <input
+                id={`${fieldId}-name`}
                 type="text"
                 required
                 value={recipientName}
@@ -221,14 +238,22 @@ export default function CustomerOrdersTab({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              <label
+                htmlFor={`${fieldId}-phone`}
+                className="block text-[11px] font-bold text-slate-600 mb-1"
+              >
                 Số điện thoại nhận hàng & Xác thực OTP:
               </label>
               <div className="flex gap-2">
                 <div className="relative flex-1 flex items-center">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3" />
+                  <Phone className="w-3.5 h-3.5 text-slate-500 absolute left-3" />
                   <input
-                    type="text"
+                    id={`${fieldId}-phone`}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    aria-invalid={!phoneValid}
+                    aria-describedby={`${fieldId}-phone-hint`}
                     value={shipPhone}
                     onChange={(e) => setShipPhone(e.target.value)}
                     className="w-full rounded-xl bg-white border border-aqua-line pl-8 pr-2 py-2"
@@ -241,20 +266,44 @@ export default function CustomerOrdersTab({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShipPhoneOtpVerified(true)}
-                    className="px-3.5 rounded-xl bg-aqua-300 text-aqua-950 font-bold cursor-pointer"
+                    disabled={!phoneValid}
+                    onClick={() => setOtpVerifiedFor(phoneDigits)}
+                    className="px-3.5 rounded-xl bg-aqua-300 disabled:bg-slate-200 disabled:text-slate-600 text-aqua-950 font-bold cursor-pointer disabled:cursor-not-allowed"
                   >
                     Xác thực OTP SĐT
                   </button>
                 )}
               </div>
+              <p
+                id={`${fieldId}-phone-hint`}
+                role={phoneValid ? undefined : "alert"}
+                className={`mt-1 text-[11px] ${
+                  phoneValid ? "text-slate-500" : "text-red-700 font-semibold"
+                }`}
+              >
+                {phoneValid
+                  ? otpVerifiedFor && !shipPhoneOtpVerified
+                    ? "Số đã đổi, hãy xác thực OTP lại."
+                    : "Số di động 10 chữ số, bắt đầu bằng 0."
+                  : "Số điện thoại chưa đúng: cần 10 chữ số, bắt đầu bằng 0."}
+              </p>
             </div>
           </div>
 
           {deliveryMethod === "shipping" && (
             <>
+              <label
+                htmlFor={`${fieldId}-address`}
+                className="block text-[11px] font-bold text-slate-600"
+              >
+                Địa chỉ giao hàng:
+              </label>
               <input
+                id={`${fieldId}-address`}
                 type="text"
+                required
+                autoComplete="street-address"
+                aria-invalid={addressMissing}
                 value={shippingAddress}
                 onChange={(e) => setShippingAddress(e.target.value)}
                 className="w-full rounded-xl bg-white border border-aqua-line px-3 py-2"
@@ -293,7 +342,10 @@ export default function CustomerOrdersTab({
           <button
             type="button"
             disabled={
-              !shipPhoneOtpVerified || totalDue <= 0 || !recipientName.trim()
+              !shipPhoneOtpVerified ||
+              totalDue <= 0 ||
+              !recipientName.trim() ||
+              addressMissing
             }
             onClick={() => {
               if (!activeRelease || !quote) return;
@@ -304,8 +356,8 @@ export default function CustomerOrdersTab({
                 quote,
                 deliveryMethod,
                 recipientName.trim(),
-                shipPhone,
-                shippingAddress
+                shipPhone.trim(),
+                deliveryMethod === "shipping" ? shippingAddress.trim() : ""
               );
             }}
             className="w-full py-3 rounded-full bg-aqua-300 hover:bg-aqua-400 disabled:bg-slate-200 disabled:text-slate-400 text-aqua-950 font-bold flex items-center justify-center gap-2 transition cursor-pointer"
@@ -313,9 +365,11 @@ export default function CustomerOrdersTab({
             <QrCode className="w-4 h-4" />
             {totalDue <= 0
               ? "Không còn khoản nào cần thanh toán"
-              : shipPhoneOtpVerified
-              ? `Tạo đơn hàng & Thanh toán PayOS (${formatVnd(totalDue)})`
-              : "Vui lòng bấm Xác thực OTP SĐT để Tạo đơn hàng"}
+              : !shipPhoneOtpVerified
+              ? "Vui lòng bấm Xác thực OTP SĐT để Tạo đơn hàng"
+              : addressMissing
+              ? "Nhập địa chỉ giao hàng để Tạo đơn hàng"
+              : `Tạo đơn hàng & Thanh toán PayOS (${formatVnd(totalDue)})`}
           </button>
         </div>
       </div>
@@ -370,7 +424,7 @@ export default function CustomerOrdersTab({
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4 text-aqua-700" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 text-slate-600" />
                     )}
                   </div>
                 </button>

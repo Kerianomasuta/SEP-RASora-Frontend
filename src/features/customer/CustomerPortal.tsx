@@ -133,6 +133,19 @@ export default function CustomerPortal({
           </div>
         </div>
 
+        {activeTab === "view_drawing" && !activeRelease && (
+          <div className="ras-card rounded-3xl p-8 text-center text-sm text-slate-600 space-y-3">
+            <p>Bạn chưa có bản vẽ nào được phát hành.</p>
+            <button
+              type="button"
+              onClick={() => setActiveTab("create_request")}
+              className="px-4 py-2 rounded-full bg-[#184A38] hover:bg-[#12382B] text-white text-xs font-bold cursor-pointer"
+            >
+              Tạo yêu cầu bản vẽ
+            </button>
+          </div>
+        )}
+
         {activeTab === "view_drawing" && activeRelease && (
           <ViewDrawingTab
             releases={releases}

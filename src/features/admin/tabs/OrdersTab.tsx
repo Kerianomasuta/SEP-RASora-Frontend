@@ -160,7 +160,7 @@ export default function OrdersTab({
                   {isExpanded ? (
                     <ChevronUp className="w-4 h-4 text-aqua-700" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                    <ChevronDown className="w-4 h-4 text-slate-600" />
                   )}
                 </div>
               </button>
@@ -223,7 +223,7 @@ export default function OrdersTab({
                   </div>
 
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1">
+                    <span className="text-slate-600 flex items-center gap-1">
                       <Truck className="w-3.5 h-3.5" /> Thời gian tạo đơn:{" "}
                       {ord.createdAt}
                     </span>
@@ -233,13 +233,20 @@ export default function OrdersTab({
                       </span>
                       <select
                         value={ord.shippingStatus}
-                        onChange={(e) =>
-                          onUpdateOrderStatus?.(
-                            ord.id,
-                            e.target.value as OrderRecord["shippingStatus"]
-                          )
-                        }
-                        aria-label="Trạng thái vận chuyển"
+                        disabled={ord.shippingStatus === "cancelled"}
+                        onChange={(e) => {
+                          const next = e.target.value as OrderRecord["shippingStatus"];
+                          if (
+                            next === "cancelled" &&
+                            !window.confirm(
+                              `Hủy đơn ${ord.id}? Khách sẽ được hoàn tiền và không khôi phục được đơn.`
+                            )
+                          ) {
+                            return;
+                          }
+                          onUpdateOrderStatus?.(ord.id, next);
+                        }}
+                        aria-label={`Trạng thái đơn ${ord.id}`}
                         className="rounded-xl bg-aqua-50 border border-aqua-line px-3 py-1.5 font-bold text-aqua-700"
                       >
                         <option value="pending_review">
@@ -248,12 +255,14 @@ export default function OrdersTab({
                         <option value="preparing">
                           Chuẩn bị (Đang chuẩn bị kho)
                         </option>
-                        <option value="in_transit">
-                          Đang giao (Shipper Geohash)
-                        </option>
-                        <option value="ready_for_pickup">
-                          Chờ lấy (Chờ khách tới lấy tại chỗ)
-                        </option>
+                        {/* Pickup orders are never shipped, and the reverse. */}
+                        {ord.deliveryMethod === "shipping" ? (
+                          <option value="in_transit">Đang giao</option>
+                        ) : (
+                          <option value="ready_for_pickup">
+                            Chờ lấy (Chờ khách tới lấy tại chỗ)
+                          </option>
+                        )}
                         <option value="delivered">
                           Đã nhận (Đã hoàn tất bàn giao)
                         </option>

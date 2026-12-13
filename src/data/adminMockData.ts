@@ -1,4 +1,4 @@
-import { UserRole } from "@/types/ras";
+import type { UserRole } from "@/types/ras";
 
 export interface AdminUserRecord {
   id: string;

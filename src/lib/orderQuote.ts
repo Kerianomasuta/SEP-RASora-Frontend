@@ -12,7 +12,8 @@ export interface QuoteLine {
   unitPrice: number;
   stockQty: number;
   shopName?: string;
-  status: "available" | "out_of_stock" | "ordered";
+  /** hidden: an admin took it off sale. */
+  status: "available" | "out_of_stock" | "hidden" | "ordered";
   /** The active order that already contains this line. */
   orderId?: string;
   selected: boolean;
@@ -67,7 +68,9 @@ export function buildOrderQuote({
     const order = releaseOrders.find((o) => o.items.some((i) => i.sku === sku));
     const status = order
       ? "ordered"
-      : stock && stock.stockQty >= qty && isValidPrice(stock.unitPrice)
+      : stock?.hidden
+        ? "hidden"
+        : stock && stock.stockQty >= qty && isValidPrice(stock.unitPrice)
         ? "available"
         : "out_of_stock";
     return {

@@ -109,7 +109,7 @@ export default function CreateRequestTab({
             <label className="block font-bold text-slate-600 mb-1.5">
               Khối lượng thủy sản (kg) → Tự tính NO₂/NO₃
             </label>
-            <input
+            <input aria-label="Khối lượng thủy sản (kg) → Tự tính NO₂/NO₃"
               type="number"
               min={50}
               value={scaleKg}
@@ -122,7 +122,7 @@ export default function CreateRequestTab({
             <label className="block font-bold text-slate-600 mb-1.5">
               Diện tích khu đất / mặt bằng
             </label>
-            <input
+            <input aria-label="Diện tích khu đất / mặt bằng"
               type="text"
               value={areaDimensions}
               onChange={(e) => setAreaDimensions(e.target.value)}
@@ -134,7 +134,7 @@ export default function CreateRequestTab({
             <label className="block font-bold text-slate-600 mb-1.5">
               Ngân sách đầu tư dự kiến (VNĐ)
             </label>
-            <input
+            <input aria-label="Ngân sách đầu tư dự kiến (VNĐ)"
               type="number"
               step={5000000}
               value={budgetVnd}
@@ -169,7 +169,7 @@ export default function CreateRequestTab({
             <label className="block font-bold text-slate-600 mb-1.5">
               Điều kiện đặc biệt của trang trại
             </label>
-            <input
+            <input aria-label="Điều kiện đặc biệt của trang trại"
               type="text"
               value={specialConditions}
               onChange={(e) => setSpecialConditions(e.target.value)}
@@ -190,6 +190,8 @@ export default function CreateRequestTab({
           </div>
           <input
             type="range"
+            aria-label="Số tiền đặt cọc"
+            aria-valuetext={formatVnd(depositPaidVnd)}
             min={50000}
             max={designFeeVnd}
             step={50000}
@@ -259,7 +261,7 @@ export default function CreateRequestTab({
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4 text-aqua-700" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 text-slate-600" />
                     )}
                   </div>
                 </button>

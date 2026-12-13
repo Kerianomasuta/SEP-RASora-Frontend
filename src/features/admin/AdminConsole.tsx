@@ -7,11 +7,8 @@ import {
   UserRole,
   WarehouseItem,
 } from "@/types/ras";
-import {
-  AdminUserRecord,
-  INITIAL_ADMIN_USERS,
-  PARTNER_SHOPS,
-} from "@/data/adminMockData";
+import { AdminUserRecord, PARTNER_SHOPS } from "@/data/adminMockData";
+import { UserChange } from "@/lib/accounts";
 import UsersTab from "./tabs/UsersTab";
 import OrdersTab from "./tabs/OrdersTab";
 import ShopsTab from "./tabs/ShopsTab";
@@ -29,6 +26,10 @@ interface AdminConsoleProps {
     status: OrderRecord["shippingStatus"]
   ) => void;
   auditLogs: string[];
+  users: AdminUserRecord[];
+  currentUserId: string;
+  onChangeUser: (userId: string, change: UserChange) => void;
+  onSetItemHidden: (sku: string, hidden: boolean) => void;
 }
 
 export default function AdminConsole({
@@ -38,11 +39,14 @@ export default function AdminConsole({
   onRestockItem,
   onUpdatePrice,
   onUpdateOrderStatus,
+  users,
+  currentUserId,
+  onChangeUser,
+  onSetItemHidden,
 }: AdminConsoleProps) {
   const [activeTab, setActiveTab] = useState<
     "users" | "orders" | "shop" | "revenue"
   >("shop");
-  const [users, setUsers] = useState<AdminUserRecord[]>(INITIAL_ADMIN_USERS);
 
   const outOfStockItems = warehouse.filter(
     (w) => w.stockQty === 0 || w.restockAlertSent
@@ -100,7 +104,7 @@ export default function AdminConsole({
               <Store className="w-3.5 h-3.5" />
               3. Shop bán thiết bị ({PARTNER_SHOPS.length} Shop)
               {outOfStockItems.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] ras-tabular">
+                <span className="px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] ras-tabular">
                   {outOfStockItems.length} hết hàng
                 </span>
               )}
@@ -124,25 +128,14 @@ export default function AdminConsole({
         {activeTab === "users" && (
           <UsersTab
             users={users}
+            currentUserId={currentUserId}
             onChangeRole={(userId, nextRole: UserRole) =>
-              setUsers((prev) =>
-                prev.map((item) =>
-                  item.id === userId ? { ...item, role: nextRole } : item
-                )
-              )
+              onChangeUser(userId, { role: nextRole })
             }
-            onToggleStatus={(userId) =>
-              setUsers((prev) =>
-                prev.map((item) =>
-                  item.id === userId
-                    ? {
-                        ...item,
-                        status: item.status === "active" ? "locked" : "active",
-                      }
-                    : item
-                )
-              )
-            }
+            onToggleStatus={(userId) => {
+              const user = users.find((u) => u.id === userId);
+              if (user) onChangeUser(userId, { lock: user.status === "active" });
+            }}
           />
         )}
 
@@ -158,6 +151,7 @@ export default function AdminConsole({
             warehouse={warehouse}
             onRestockItem={onRestockItem}
             onUpdatePrice={onUpdatePrice}
+            onSetItemHidden={onSetItemHidden}
           />
         )}
 

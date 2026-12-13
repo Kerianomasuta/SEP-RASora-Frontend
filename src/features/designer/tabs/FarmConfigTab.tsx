@@ -25,8 +25,9 @@ export default function FarmConfigTab({
           <h2 className="text-lg font-bold tracking-tight text-aqua-950">
             Cấu hình nuôi & mặt bằng
           </h2>
-          <p className="text-slate-500">
-            {activeModel.name} · Các chỉ số hệ thống được tính lại khi chỉnh sửa.
+          <p className="text-slate-600">
+            {activeModel.name} · Thay đổi được lưu ngay khi nhập và tự tính lại
+            tải lượng sinh học (TAN, NO₂, NO₃), nhu cầu Oxy và kiểm định AI.
           </p>
         </div>
         <button
@@ -47,7 +48,7 @@ export default function FarmConfigTab({
             <label className="block font-bold text-slate-600 mb-1.5">
               Tên mô hình hệ thống RAS
             </label>
-            <input
+            <input aria-label="Tên mô hình hệ thống RAS"
               type="text"
               value={activeModel.name}
               onChange={(e) =>
@@ -61,7 +62,7 @@ export default function FarmConfigTab({
               <label className="block font-bold text-slate-600 mb-1.5">
                 Chiều rộng đất (m)
               </label>
-              <input
+              <input aria-label="Chiều rộng đất (m)"
                 type="number"
                 min={6}
                 max={40}
@@ -79,7 +80,7 @@ export default function FarmConfigTab({
               <label className="block font-bold text-slate-600 mb-1.5">
                 Chiều dài đất (m)
               </label>
-              <input
+              <input aria-label="Chiều dài đất (m)"
                 type="number"
                 min={6}
                 max={40}
@@ -139,7 +140,7 @@ export default function FarmConfigTab({
               <label className="block font-bold text-slate-600 mb-1.5">
                 Sinh khối mục tiêu (kg)
               </label>
-              <input
+              <input aria-label="Sinh khối mục tiêu (kg)"
                 type="number"
                 min={50}
                 step={25}
@@ -160,7 +161,7 @@ export default function FarmConfigTab({
               <label className="block font-bold text-slate-600 mb-1.5">
                 Mật độ chuẩn (kg/m³)
               </label>
-              <input
+              <input aria-label="Mật độ chuẩn (kg/m³)"
                 type="number"
                 min={5}
                 max={80}
@@ -182,7 +183,7 @@ export default function FarmConfigTab({
             <label className="block font-bold text-slate-600 mb-1.5">
               Tỷ lệ cho ăn (% sinh khối / ngày)
             </label>
-            <input
+            <input aria-label="Tỷ lệ cho ăn (% sinh khối / ngày)"
               type="number"
               step={0.1}
               min={0.5}
@@ -211,7 +212,7 @@ export default function FarmConfigTab({
               <label className="block font-bold text-slate-600 mb-1.5">
                 Đơn giá điện (đ/kWh)
               </label>
-              <input
+              <input aria-label="Đơn giá điện (đ/kWh)"
                 type="number"
                 step={100}
                 value={activeModel.fishLoad.electricityPriceVnd}
@@ -231,7 +232,7 @@ export default function FarmConfigTab({
               <label className="block font-bold text-slate-600 mb-1.5">
                 Giờ chạy máy / ngày
               </label>
-              <input
+              <input aria-label="Giờ chạy máy / ngày"
                 type="number"
                 min={1}
                 max={24}

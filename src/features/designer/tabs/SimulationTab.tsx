@@ -149,7 +149,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 Nhiệt độ nước ngọt (°C)
               </label>
-              <input
+              <input aria-label="Nhiệt độ nước ngọt (°C)"
                 type="number"
                 step={0.5}
                 min={18}
@@ -164,7 +164,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 Môi trường nước
               </label>
-              <input
+              <input aria-label="Môi trường nước"
                 type="text"
                 disabled
                 value="Nước ngọt (0‰)"
@@ -176,7 +176,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 DO ban đầu (mg/L)
               </label>
-              <input
+              <input aria-label="DO ban đầu (mg/L)"
                 type="number"
                 step={0.1}
                 min={3}
@@ -191,7 +191,7 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
               <label className="block font-bold text-slate-600 mb-1">
                 Độ pH nước ngọt
               </label>
-              <input
+              <input aria-label="Độ pH nước ngọt"
                 type="number"
                 step={0.1}
                 min={6.0}
@@ -249,6 +249,8 @@ export default function SimulationTab({ activeModel }: SimulationTabProps) {
             </div>
             <input
               type="range"
+              aria-label="Mốc thời gian mô phỏng"
+              aria-valuetext={`Phút thứ ${currentSimPoint.minute}`}
               min={0}
               max={simResult.series.length - 1}
               value={simStepIndex}
