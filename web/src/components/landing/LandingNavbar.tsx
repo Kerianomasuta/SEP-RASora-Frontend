@@ -6,10 +6,10 @@ import RasoraLogo from "@/components/common/RasoraLogo";
 import { Menu, X } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "#han-che", label: "Hạn chế hệ thường" },
-  { href: "#tong-quan", label: "Mục tiêu & Tầm nhìn" },
-  { href: "#thanh-phan", label: "Cấu trúc tuần hoàn" },
-  { href: "#gia-thanh", label: "Tiêu chí giá thành" },
+  { href: "#van-de", label: "Vấn đề triển khai" },
+  { href: "#giai-phap", label: "Giải pháp RASora 3D" },
+  { href: "#thanh-phan", label: "Mô phỏng 3D" },
+  { href: "#gia-thanh", label: "Chỉ số & Chi phí" },
 ];
 
 export default function LandingNavbar() {

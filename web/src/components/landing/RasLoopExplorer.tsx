@@ -25,7 +25,7 @@ export default function RasLoopExplorer() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-[clamp(1.65rem,2.8vw,2.3rem)] font-bold leading-[1.15] tracking-[-0.02em] text-aqua-950">
-            Cấu trúc vòng tuần hoàn 6 công đoạn
+            6 công đoạn được mô phỏng trực quan trong không gian 3D
           </h2>
           <div className="flex items-center gap-1.5">
             <button

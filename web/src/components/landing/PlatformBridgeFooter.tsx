@@ -33,7 +33,7 @@ export default function PlatformBridgeFooter() {
 
           <div className="mt-8 flex flex-col items-start justify-between gap-5 rounded-2xl bg-aqua-300 px-6 py-8 text-aqua-950 sm:px-10 lg:flex-row lg:items-center">
             <h2 className="text-xl font-bold leading-snug tracking-tight text-aqua-950 sm:text-2xl">
-              Bắt đầu dựng mô hình RAS 2D/3D cho mặt bằng của bạn
+              Biến mặt bằng thực tế thành mô hình RAS 3D kèm đủ chỉ số, vật liệu và chi phí
             </h2>
 
             <Link
@@ -51,17 +51,17 @@ export default function PlatformBridgeFooter() {
           <RasoraLogo size="sm" />
 
           <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-aqua-800">
-            <a href="#han-che" className="hover:text-aqua-700">
-              Hạn chế hệ thường
+            <a href="#van-de" className="hover:text-aqua-700">
+              Vấn đề triển khai
             </a>
-            <a href="#tong-quan" className="hover:text-aqua-700">
-              Mục tiêu & Tầm nhìn
+            <a href="#giai-phap" className="hover:text-aqua-700">
+              Giải pháp RASora 3D
             </a>
             <a href="#thanh-phan" className="hover:text-aqua-700">
-              Cấu trúc tuần hoàn
+              Mô phỏng 3D
             </a>
             <a href="#gia-thanh" className="hover:text-aqua-700">
-              Giá thành
+              Chỉ số & Chi phí
             </a>
             <Link href="/app" className="font-semibold text-aqua-700">
               Ứng dụng 3D

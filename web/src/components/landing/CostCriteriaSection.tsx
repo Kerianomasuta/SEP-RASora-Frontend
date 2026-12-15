@@ -37,14 +37,14 @@ export default function CostCriteriaSection() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="text-[clamp(1.65rem,2.8vw,2.3rem)] font-bold leading-[1.15] tracking-[-0.02em] text-aqua-950">
-          Tiêu chí giá thành & dự toán theo quy mô bể
+          Hình dung trước chỉ số, vật liệu & chi phí theo quy mô
         </h2>
 
         <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: 5 Concise Title-Only Pricing Criteria */}
           <div className="lg:col-span-5">
             <h3 className="text-sm font-bold text-aqua-950">
-              5 yếu tố quyết định chi phí
+              5 yếu tố RASora quy đổi trực tiếp từ mô hình 3D
             </h3>
 
             <ul className="mt-4 divide-y divide-aqua-line border-y border-aqua-line">
