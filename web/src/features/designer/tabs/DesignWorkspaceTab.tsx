@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab không gian thiết kế chính 2D/3D của Designer
+ * Mục đích: Kết hợp thư viện thiết bị, khung Canvas 2D / Viewport 3D và bảng Inspector để thao tác trực tiếp trên mô hình RAS.
+ */
+
+
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -11,7 +17,7 @@ import {
 } from "@/types/ras";
 import { calcEquipmentWaterVolume, SystemMetrics } from "@/lib/rasEngine";
 import styles from "../DesignerWorkspace.module.css";
-import Canvas2D from "../components/Canvas2D";
+import Canvas2D from "@/components/ras-viewer/Canvas2D";
 import EquipmentLibrarySidebar from "../components/EquipmentLibrarySidebar";
 import EquipmentInspectorPanel from "../components/EquipmentInspectorPanel";
 import {
@@ -31,9 +37,12 @@ import {
   Undo2,
 } from "lucide-react";
 
-const Viewport3D = dynamic(() => import("../components/Viewport3D"), {
-  ssr: false,
-});
+const Viewport3D = dynamic(
+  () => import("@/components/ras-viewer/Viewport3D"),
+  {
+    ssr: false,
+  },
+);
 
 interface DesignWorkspaceTabProps {
   activeModel: RasModel;

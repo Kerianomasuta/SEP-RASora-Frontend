@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab quản lý đơn hàng của Admin
+ * Mục đích: Hiển thị danh sách đơn thiết bị/bản vẽ, chi tiết từng dòng hàng và cho phép Admin cập nhật trạng thái giao vận.
+ */
+
+
 import React, { useState } from "react";
 import { OrderRecord } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";

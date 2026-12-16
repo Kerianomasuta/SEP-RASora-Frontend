@@ -1,18 +1,11 @@
-import type { UserRole } from "@/types/ras";
+/**
+ * [API / Mock Data] Dữ liệu mẫu quản trị tài khoản & cửa hàng đối tác
+ * Mục đích: Khai báo kiểu dữ liệu và danh sách tài khoản demo, thông tin cửa hàng đối tác dùng cho màn hình Admin và luồng đăng nhập giả lập.
+ */
 
-export interface AdminUserRecord {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  role: UserRole;
-  authProvider: "local" | "google";
-  otpVerified: boolean;
-  activeQueueCount?: number;
-  status: "active" | "locked";
-  joinedAt: string;
-}
+import type { AdminUserRecord } from "@/types/ras";
+
+export type { AdminUserRecord };
 
 export interface PartnerShopMeta {
   shopId: string;

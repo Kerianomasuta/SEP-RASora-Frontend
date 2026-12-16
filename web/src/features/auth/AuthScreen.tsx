@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Màn hình đăng nhập & đăng ký tài khoản
+ * Mục đích: Cung cấp form đăng nhập/đăng ký nội bộ, đăng nhập nhanh bằng tài khoản demo/Google và kiểm tra hợp lệ số điện thoại.
+ */
+
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { AuthProvider, UserRole } from "@/types/ras";
@@ -28,16 +34,36 @@ import {
 interface AuthScreenProps {
   /** Returns an error to show, or null when signed in. */
   onSignIn: (input: SignInInput) => string | null;
+  /** Optional role pre-selected from query parameter (?role=...). */
+  initialRole?: UserRole;
 }
 
-export default function AuthScreen({ onSignIn }: AuthScreenProps) {
+const ROLE_PRESETS: Record<UserRole, { name: string; email: string }> = {
+  designer: {
+    name: "Nguyễn Trung Kiên",
+    email: "kiennt.designer@rasora.vn",
+  },
+  customer: {
+    name: "Trần Minh Quân",
+    email: "quan.aquafarm@gmail.com",
+  },
+  admin: {
+    name: "Trần Quản Trị",
+    email: "admin@rasora.vn",
+  },
+};
+
+export default function AuthScreen({
+  onSignIn,
+  initialRole = "designer",
+}: AuthScreenProps) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [mode, setMode] = useState<"login" | "register" | "reset">("login");
-  const [selectedRole, setSelectedRole] = useState<UserRole>("designer");
+  const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
 
-  const [fullName, setFullName] = useState("Nguyễn Trung Kiên");
+  const [fullName, setFullName] = useState(ROLE_PRESETS[initialRole].name);
   const [phone, setPhone] = useState("0908 552 119");
-  const [email, setEmail] = useState("kiennt.designer@rasora.vn");
+  const [email, setEmail] = useState(ROLE_PRESETS[initialRole].email);
   const [address, setAddress] = useState("Xã Tân Thạnh Đông, H. Củ Chi, TP.HCM");
   const [password, setPassword] = useState("••••••••••••");
   const [showPassword, setShowPassword] = useState(false);
@@ -52,16 +78,8 @@ export default function AuthScreen({ onSignIn }: AuthScreenProps) {
 
   const handleSelectPresetRole = (role: UserRole) => {
     setSelectedRole(role);
-    if (role === "customer") {
-      setFullName("Trần Minh Quân");
-      setEmail("quan.aquafarm@gmail.com");
-    } else if (role === "designer") {
-      setFullName("Nguyễn Trung Kiên");
-      setEmail("kiennt.designer@rasora.vn");
-    } else {
-      setFullName("Trần Quản Trị");
-      setEmail("admin@rasora.vn");
-    }
+    setFullName(ROLE_PRESETS[role].name);
+    setEmail(ROLE_PRESETS[role].email);
   };
 
   const finishAuth = (provider: AuthProvider, roleOverride?: UserRole) => {

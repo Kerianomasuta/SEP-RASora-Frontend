@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Thanh thư viện thiết bị RAS
+ * Mục đích: Hiển thị danh mục thiết bị phân nhóm (bể nuôi, xử lý nước, phụ trợ) để Designer bấm thêm nhanh vào bản vẽ.
+ */
+
+
 import { useState } from "react";
 import Image from "next/image";
 import {

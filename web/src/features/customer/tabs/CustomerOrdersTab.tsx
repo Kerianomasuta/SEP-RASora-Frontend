@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab báo giá & đơn hàng của Khách hàng
+ * Mục đích: Tính báo giá linh kiện theo bản vẽ đã chốt, cho phép đặt mua (giao hàng/tự nhận), hủy đơn và theo dõi trạng thái đơn hàng.
+ */
+
+
 import React, { useId, useRef, useState } from "react";
 import {
   ConsultationRequest,

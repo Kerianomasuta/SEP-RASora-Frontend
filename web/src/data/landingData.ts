@@ -1,3 +1,8 @@
+/**
+ * [API / Mock Data] Dữ liệu cấu hình & nội dung tĩnh trang Landing
+ * Mục đích: Chứa cấu hình video hero, danh sách 6 công đoạn RAS, tiêu chí chi phí, preset quy mô bể và hàm tính chi phí điện minh họa.
+ */
+
 export type RasStageId =
   | "fish_tank"
   | "mechanical_filter"

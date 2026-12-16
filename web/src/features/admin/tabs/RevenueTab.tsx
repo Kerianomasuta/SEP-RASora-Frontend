@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab thống kê doanh thu của Admin
+ * Mục đích: Tổng hợp doanh thu phí thiết kế, doanh thu đơn thiết bị theo đối tác và danh sách giao dịch chi tiết.
+ */
+
+
 import React, { useState } from "react";
 import { ConsultationRequest, OrderRecord } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";

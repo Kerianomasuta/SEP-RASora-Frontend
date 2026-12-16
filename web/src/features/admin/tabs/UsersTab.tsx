@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab quản lý tài khoản người dùng của Admin
+ * Mục đích: Tìm kiếm, lọc tài khoản và thao tác đổi vai trò hoặc khóa/mở khóa tài khoản theo các ràng buộc bảo vệ Admin.
+ */
+
+
 import React, { useState } from "react";
 import { UserRole } from "@/types/ras";
 import { AdminUserRecord } from "@/data/adminMockData";

@@ -1,10 +1,16 @@
 "use client";
 
+/**
+ * [UI Component] Tab xem bản vẽ 2D/3D đã bàn giao của Khách hàng
+ * Mục đích: Hiển thị chi tiết các phiên bản bản vẽ đã phát hành dưới dạng sơ đồ 2D/3D tương tác, danh mục thiết bị và chuyển sang bước đặt hàng.
+ */
+
+
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import { ConsultationRequest, ReleasedVersion } from "@/types/ras";
 import { calcEquipmentWaterVolume } from "@/lib/rasEngine";
-import Canvas2D from "@/features/designer/components/Canvas2D";
+import Canvas2D from "@/components/ras-viewer/Canvas2D";
 import {
   ArrowRight,
   Box,
@@ -15,7 +21,7 @@ import {
 } from "lucide-react";
 
 const Viewport3D = dynamic(
-  () => import("@/features/designer/components/Viewport3D"),
+  () => import("@/components/ras-viewer/Viewport3D"),
   { ssr: false }
 );
 

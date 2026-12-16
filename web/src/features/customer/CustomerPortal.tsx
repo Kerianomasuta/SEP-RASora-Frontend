@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Cổng thông tin khách hàng (Customer Portal)
+ * Mục đích: Điều phối các tab dành cho khách hàng gồm Tạo yêu cầu RAS, Xem bản vẽ 2D/3D đã bàn giao và Đặt mua/Theo dõi đơn hàng.
+ */
+
+
 import React, { useState } from "react";
 import {
   ConsultationRequest,

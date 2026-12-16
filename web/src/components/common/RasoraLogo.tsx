@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Biểu tượng thương hiệu RASora
+ * Mục đích: Render logo SVG RASora kèm tùy chọn kích thước, phụ đề và chế độ nền sáng/tối dùng chung trên toàn hệ thống.
+ */
+
+
 import React, { useId } from "react";
 
 interface RasoraLogoProps {

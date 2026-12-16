@@ -1,3 +1,8 @@
+/**
+ * [Domain Engine] Bộ đề xuất tự động sửa lỗi bản vẽ RAS (Auto-Fix)
+ * Mục đích: Phân tích bản vẽ đang có lỗi Blocking và tạo bản sao mô hình đã tự cân chỉnh bơm, oxy, lọc sinh học mà không làm thay đổi bản gốc.
+ */
+
 import type { AiFinding, RasEquipment, RasModel } from "@/types/ras";
 
 export interface AutoFixProposal {

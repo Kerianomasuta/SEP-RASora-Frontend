@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Modal hồ sơ cá nhân & đặt lại demo
+ * Mục đích: Hiển thị thông tin tài khoản đang đăng nhập, đổi mật khẩu mô phỏng và cho phép đặt lại dữ liệu demo cục bộ.
+ */
+
+
 import React, { useState } from "react";
 import { AppNotification, UserSession } from "@/types/ras";
 import { Lock, RotateCcw } from "lucide-react";

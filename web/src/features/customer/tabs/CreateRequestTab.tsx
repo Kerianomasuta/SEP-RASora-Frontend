@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab tạo yêu cầu thiết kế RAS của Khách hàng
+ * Mục đích: Cho phép khách nhập thông số trại nuôi (loài cá, sản lượng, diện tích, ngân sách), thanh toán cọc mô phỏng và theo dõi tiến độ yêu cầu.
+ */
+
+
 import React, { useState } from "react";
 import { ConsultationRequest, UserSession } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";

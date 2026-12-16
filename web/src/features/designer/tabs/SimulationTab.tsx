@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab mô phỏng vận hành & kịch bản sự cố RAS
+ * Mục đích: Chạy mô phỏng biến thiên DO, TAN, độ đục theo thời gian cho 6 kịch bản vận hành (bình thường, tắt bơm, mất điện, dừng lọc...).
+ */
+
+
 import React, { useEffect, useMemo, useState } from "react";
 import { RasModel, SimulationScenario } from "@/types/ras";
 import { runSimulation, SCENARIO_LABELS } from "@/lib/rasEngine";

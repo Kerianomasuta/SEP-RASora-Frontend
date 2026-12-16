@@ -1,3 +1,8 @@
+/**
+ * [API / Mock Data] Dữ liệu mẫu khởi tạo cho không gian RASora
+ * Mục đích: Cung cấp danh mục thiết bị RAS, mô hình 3D mẫu, yêu cầu tư vấn, kho linh kiện, bản phát hành, đơn hàng và thông báo demo.
+ */
+
 import type {
   AppNotification,
   ConsultationRequest,
