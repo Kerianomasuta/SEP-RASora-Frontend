@@ -9,6 +9,7 @@
 import React, { useState } from "react";
 import { OrderRecord } from "@/types/ras";
 import { formatVnd } from "@/lib/rasEngine";
+import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { ChevronDown, ChevronUp, MapPin, Truck } from "lucide-react";
 
 interface OrdersTabProps {
@@ -23,6 +24,7 @@ export default function OrdersTab({
   orders,
   onUpdateOrderStatus,
 }: OrdersTabProps) {
+  const { confirmAction } = useWorkspace();
   const [orderStatusFilter, setOrderStatusFilter] = useState<
     "all" | OrderRecord["shippingStatus"]
   >("all");
@@ -242,12 +244,15 @@ export default function OrdersTab({
                         disabled={ord.shippingStatus === "cancelled"}
                         onChange={(e) => {
                           const next = e.target.value as OrderRecord["shippingStatus"];
-                          if (
-                            next === "cancelled" &&
-                            !window.confirm(
-                              `Hủy đơn ${ord.id}? Khách sẽ được hoàn tiền và không khôi phục được đơn.`
-                            )
-                          ) {
+                          if (next === "cancelled") {
+                            void confirmAction({
+                              title: "Xác nhận hủy đơn hàng",
+                              message: `Hủy đơn ${ord.id}? Khách sẽ được hoàn tiền và không khôi phục được đơn.`,
+                              confirmLabel: "Hủy đơn",
+                              tone: "danger",
+                            }).then((ok) => {
+                              if (ok) onUpdateOrderStatus?.(ord.id, next);
+                            });
                             return;
                           }
                           onUpdateOrderStatus?.(ord.id, next);

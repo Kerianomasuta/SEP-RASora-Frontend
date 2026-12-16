@@ -2,16 +2,15 @@
 
 /**
  * [UI Component] Khung bố cục và bảo vệ truy cập theo vai trò
- * Mục đích: Kiểm tra phiên đăng nhập/đúng vai trò cho từng route (/customer, /designer, /admin), hiển thị AppHeader, ProfileModal và thông báo toast dùng chung.
+ * Mục đích: Kiểm tra phiên đăng nhập thật từ Backend theo vai trò (/customer, /designer, /admin), hiển thị AppHeader, thông báo toast và kích hoạt modal bảo mật tài khoản.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { UserRole } from "@/types/ras";
 import AppHeader from "./AppHeader";
-import ProfileModal from "@/components/common/ProfileModal";
 import { getRoleHomePath, useWorkspace } from "./WorkspaceProvider";
-import { ArrowRight, LogOut, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowRight, LogOut, ShieldAlert } from "lucide-react";
 
 const ROLE_LABELS: Record<UserRole, string> = {
   designer: "Designer",
@@ -37,25 +36,21 @@ export default function RoleLayoutShell({
     requests,
     warehouse,
     notifications,
-    toastMessage,
     markNotificationsRead,
-    pushNotif,
+    openProfileModal,
     logout,
-    resetDemo,
   } = useWorkspace();
-
-  const [showProfileModal, setShowProfileModal] = useState(false);
 
   useEffect(() => {
     if (hydrated && !session) {
-      router.replace(`/login?role=${requiredRole}`);
+      router.replace("/login");
     }
-  }, [hydrated, session, requiredRole, router]);
+  }, [hydrated, session, router]);
 
   if (!hydrated || !session) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-aqua-50 text-xs font-semibold text-aqua-800">
-        Đang tải không gian làm việc...
+        Đang kiểm tra phiên đăng nhập...
       </div>
     );
   }
@@ -72,11 +67,11 @@ export default function RoleLayoutShell({
               Sai vai trò truy cập
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
-              Bạn đang đăng nhập bằng tài khoản{" "}
+              Tài khoản hiện tại có vai trò{" "}
               <strong className="text-aqua-950">
                 {ROLE_LABELS[session.role]}
               </strong>
-              , nhưng trang này dành cho{" "}
+              , không thuộc khu vực{" "}
               <strong className="text-aqua-950">
                 {ROLE_LABELS[requiredRole]}
               </strong>
@@ -95,13 +90,12 @@ export default function RoleLayoutShell({
             <button
               type="button"
               onClick={() => {
-                logout();
-                router.push(`/login?role=${requiredRole}`);
+                void logout().then(() => router.push("/login"));
               }}
               className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-aqua-line bg-white px-4 py-2.5 text-xs font-bold text-aqua-800 transition hover:bg-aqua-50"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Đổi tài khoản
+              Đăng xuất
             </button>
           </div>
         </div>
@@ -121,16 +115,6 @@ export default function RoleLayoutShell({
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-aqua-50 text-aqua-950">
-      {toastMessage && (
-        <div className="ras-animate-in fixed right-5 bottom-5 z-[60] flex items-center gap-2.5 rounded-2xl border border-aqua-600/30 bg-aqua-300 px-4.5 py-3 text-xs font-semibold text-aqua-950 shadow-xl">
-          <Sparkles className="h-4 w-4 shrink-0 text-aqua-800" aria-hidden />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-      <div role="status" aria-live="polite" className="sr-only">
-        {toastMessage}
-      </div>
-
       <AppHeader
         session={session}
         role={requiredRole}
@@ -140,26 +124,11 @@ export default function RoleLayoutShell({
         notifications={notifications}
         onOpenQueue={onOpenQueue ?? (() => undefined)}
         onMarkNotificationsRead={markNotificationsRead}
-        onOpenProfile={() => setShowProfileModal(true)}
+        onOpenProfile={openProfileModal}
         onLogout={() => {
-          logout();
-          router.push("/login");
+          void logout().then(() => router.push("/login"));
         }}
       />
-
-      {showProfileModal && (
-        <ProfileModal
-          session={session}
-          onClose={() => setShowProfileModal(false)}
-          onNotify={pushNotif}
-          onResetDemo={() => {
-            if (resetDemo()) {
-              setShowProfileModal(false);
-              router.replace("/login");
-            }
-          }}
-        />
-      )}
 
       {children}
     </div>

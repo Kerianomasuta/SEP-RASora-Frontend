@@ -30,10 +30,13 @@ web/
 ├── tests/                      # Unit test (*.test.mjs)
 └── src/
     ├── app/                    # [ROUTING LAYER ONLY] App Router pages, layout, globals.css
-    │   ├── layout.tsx          # Layout gốc (font, metadata, WorkspaceProvider)
+    │   ├── layout.tsx          # Layout gốc (font, metadata, WorkspaceProvider, AccountSecurityModalHost)
     │   ├── page.tsx            # Trang giới thiệu sản phẩm (/)
     │   ├── globals.css
+    │   ├── api/auth/session/route.ts # BFF đọc HttpOnly JWT cookie trả metadata phiên an toàn
     │   ├── login/page.tsx      # Đăng nhập / Đăng ký (/login)
+    │   ├── auth/google/callback/page.tsx # Nhận callback Google OAuth2 (/auth/google/callback)
+    │   ├── reset-password/page.tsx # Đặt lại mật khẩu từ link email (/reset-password?uuid=...)
     │   ├── customer/page.tsx   # Cổng Khách hàng (/customer)
     │   ├── designer/page.tsx   # Không gian thiết kế 2D/3D (/designer)
     │   ├── lead/page.tsx       # Không gian Lead Designer (/lead)

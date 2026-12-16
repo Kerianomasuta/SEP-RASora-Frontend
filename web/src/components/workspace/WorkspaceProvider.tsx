@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * [UI Component] Provider quản lý trạng thái dùng chung toàn ứng dụng RASora
- * Mục đích: Cung cấp React Context đồng bộ phiên đăng nhập, mô hình, yêu cầu, đơn hàng, kho, thông báo và lưu trữ localStorage xuyên suốt các route theo vai trò.
+ * [UI Component] Provider quản lý phiên đăng nhập thật, hệ thống Pop-up thông báo/xác nhận toàn cục và trạng thái dùng chung của Workspace
+ * Mục đích: Đồng bộ phiên người dùng từ /api/auth/session + refreshToken, quản lý hàng đợi pop-up Toast, hộp thoại xác nhận thay thế window.confirm và lưu dữ liệu workspace cục bộ.
  */
 
 import React, {
@@ -16,6 +16,7 @@ import React, {
 import type {
   AdminUserRecord,
   AppNotification,
+  AuthProvider,
   ConsultationRequest,
   OrderRecord,
   RasModel,
@@ -33,18 +34,39 @@ import {
   INITIAL_WAREHOUSE,
 } from "@/data/mockData";
 import { INITIAL_ADMIN_USERS } from "@/data/adminMockData";
-import {
-  applyUserChange,
-  signIn as performSignIn,
-  SignInInput,
-  SignInResult,
-  UserChange,
-  userChangeBlocker,
-} from "@/lib/accounts";
+import { applyUserChange, UserChange, userChangeBlocker } from "@/lib/accounts";
+import { apiClient } from "@/lib/api/client";
+import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { clearState, loadState, saveState } from "@/lib/storage";
 
-interface StoredState {
-  session: UserSession | null;
+export type ToastTone = "success" | "error" | "warning" | "info";
+
+export interface ToastPopUpItem {
+  id: string;
+  message: string;
+  tone: ToastTone;
+}
+
+export interface ConfirmDialogOptions {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: "danger" | "primary";
+}
+
+export interface ActiveConfirmDialog extends ConfirmDialogOptions {
+  resolve: (accepted: boolean) => void;
+}
+
+interface SessionMetaHint {
+  email?: string;
+  phone?: string;
+  address?: string;
+  authProvider?: AuthProvider;
+}
+
+interface StoredWorkspaceState {
   models: RasModel[];
   activeModelId: string;
   activeDesignerTab?: string;
@@ -54,6 +76,21 @@ interface StoredState {
   orders: OrderRecord[];
   notifications: AppNotification[];
   users: AdminUserRecord[];
+  sessionHints?: Record<string, SessionMetaHint>;
+}
+
+interface RawServerSession {
+  authenticated: boolean;
+  hasRefreshToken: boolean;
+  user: {
+    userId: string;
+    deviceId: string;
+    fullName: string;
+    email?: string;
+    phone?: string;
+    role: string;
+    exp: number;
+  } | null;
 }
 
 export function getRoleHomePath(role: UserRole): string {
@@ -72,9 +109,17 @@ export function isUserRole(value: string | null): value is UserRole {
   return value === "designer" || value === "customer" || value === "admin";
 }
 
+function mapRole(rawRole: string): UserRole {
+  const upper = rawRole.trim().toUpperCase();
+  if (upper === "ADMIN") return "admin";
+  if (upper === "DESIGNER") return "designer";
+  return "customer";
+}
+
 interface WorkspaceContextValue {
   hydrated: boolean;
   session: UserSession | null;
+  profileModalOpen: boolean;
   users: AdminUserRecord[];
   models: RasModel[];
   activeModelId: string;
@@ -84,7 +129,8 @@ interface WorkspaceContextValue {
   warehouse: WarehouseItem[];
   orders: OrderRecord[];
   notifications: AppNotification[];
-  toastMessage: string | null;
+  toasts: ToastPopUpItem[];
+  confirmDialog: ActiveConfirmDialog | null;
 
   setModels: React.Dispatch<React.SetStateAction<RasModel[]>>;
   setActiveModelId: React.Dispatch<React.SetStateAction<string>>;
@@ -94,11 +140,27 @@ interface WorkspaceContextValue {
   setWarehouse: React.Dispatch<React.SetStateAction<WarehouseItem[]>>;
   setOrders: React.Dispatch<React.SetStateAction<OrderRecord[]>>;
 
-  signIn: (input: SignInInput) => SignInResult;
-  logout: () => void;
-  resetDemo: () => boolean;
+  syncSessionFromBackend: (
+    hints?: SessionMetaHint,
+  ) => Promise<UserSession | null>;
+  logout: () => Promise<void>;
+  clearLocalSession: () => void;
+  openProfileModal: () => void;
+  closeProfileModal: () => void;
+  resetDemo: () => Promise<boolean>;
   pushNotif: (channel: AppNotification["channel"], title: string) => void;
-  showToast: (message: string, ms?: number) => void;
+  showToast: (
+    message: string,
+    msOrTone?: number | ToastTone,
+    ms?: number,
+  ) => void;
+  notifySuccess: (message: string, ms?: number) => void;
+  notifyError: (message: string, ms?: number) => void;
+  notifyWarning: (message: string, ms?: number) => void;
+  notifyInfo: (message: string, ms?: number) => void;
+  dismissToast: (id: string) => void;
+  confirmAction: (options: ConfirmDialogOptions) => Promise<boolean>;
+  resolveConfirmDialog: (accepted: boolean) => void;
   markNotificationsRead: () => void;
   sendChatMessage: (requestId: string, text: string, senderRole: UserRole) => void;
   changeUser: (targetId: string, change: UserChange) => void;
@@ -109,6 +171,12 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [session, setSession] = useState<UserSession | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [sessionHints, setSessionHints] = useState<
+    Record<string, SessionMetaHint>
+  >({});
+  const sessionHintsRef = useRef<Record<string, SessionMetaHint>>({});
+
   const [users, setUsers] = useState<AdminUserRecord[]>(INITIAL_ADMIN_USERS);
   const [models, setModels] = useState<RasModel[]>(INITIAL_MODELS);
   const [activeModelId, setActiveModelId] = useState<string>(INITIAL_MODELS[0].id);
@@ -122,12 +190,149 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>(
     INITIAL_NOTIFICATIONS,
   );
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Restore saved demo state once in browser
+  const [toasts, setToasts] = useState<ToastPopUpItem[]>([]);
+  const toastTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
+  const [confirmDialog, setConfirmDialog] =
+    useState<ActiveConfirmDialog | null>(null);
+
+  const dismissToast = useCallback((id: string) => {
+    const timer = toastTimers.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimers.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const showToast = useCallback(
+    (message: string, msOrTone?: number | ToastTone, ms?: number) => {
+      const tone: ToastTone =
+        typeof msOrTone === "string" ? msOrTone : "info";
+      const duration =
+        typeof msOrTone === "number"
+          ? msOrTone
+          : ms ?? (tone === "error" ? 5000 : 3800);
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      setToasts((prev) => [{ id, message, tone }, ...prev].slice(0, 4));
+      const timer = setTimeout(() => {
+        toastTimers.current.delete(id);
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, duration);
+      toastTimers.current.set(id, timer);
+    },
+    [],
+  );
+
+  const notifySuccess = useCallback(
+    (message: string, ms?: number) => showToast(message, "success", ms),
+    [showToast],
+  );
+  const notifyError = useCallback(
+    (message: string, ms?: number) => showToast(message, "error", ms),
+    [showToast],
+  );
+  const notifyWarning = useCallback(
+    (message: string, ms?: number) => showToast(message, "warning", ms),
+    [showToast],
+  );
+  const notifyInfo = useCallback(
+    (message: string, ms?: number) => showToast(message, "info", ms),
+    [showToast],
+  );
+
+  const confirmAction = useCallback(
+    (options: ConfirmDialogOptions): Promise<boolean> => {
+      return new Promise((resolve) => {
+        setConfirmDialog({ ...options, resolve });
+      });
+    },
+    [],
+  );
+
+  const resolveConfirmDialog = useCallback((accepted: boolean) => {
+    setConfirmDialog((current) => {
+      if (current) current.resolve(accepted);
+      return null;
+    });
+  }, []);
+
   useEffect(() => {
-    const saved = loadState<StoredState>();
+    const timersMap = toastTimers.current;
+    return () => {
+      for (const timer of timersMap.values()) {
+        clearTimeout(timer);
+      }
+      timersMap.clear();
+    };
+  }, []);
+
+  const syncSessionFromBackend = useCallback(
+    async (hints?: SessionMetaHint): Promise<UserSession | null> => {
+      try {
+        let serverSession = await apiClient.get<RawServerSession>(
+          API_ENDPOINTS.auth.session,
+          { skipAuthRefresh: true },
+        );
+
+        if (!serverSession.authenticated && serverSession.hasRefreshToken) {
+          const refreshed = await apiClient.refreshSession();
+          if (refreshed) {
+            serverSession = await apiClient.get<RawServerSession>(
+              API_ENDPOINTS.auth.session,
+              { skipAuthRefresh: true },
+            );
+          }
+        }
+
+        if (!serverSession.authenticated || !serverSession.user) {
+          setSession(null);
+          return null;
+        }
+
+        const jwtUser = serverSession.user;
+        const prevHint = sessionHintsRef.current[jwtUser.userId] ?? {};
+        const mergedHint: SessionMetaHint = {
+          email: hints?.email ?? jwtUser.email ?? prevHint.email,
+          phone: hints?.phone ?? jwtUser.phone ?? prevHint.phone,
+          address: hints?.address ?? prevHint.address,
+          authProvider: hints?.authProvider ?? prevHint.authProvider ?? "local",
+        };
+
+        const nextHintsMap = {
+          ...sessionHintsRef.current,
+          [jwtUser.userId]: mergedHint,
+        };
+        sessionHintsRef.current = nextHintsMap;
+        setSessionHints(nextHintsMap);
+
+        const nextSession: UserSession = {
+          id: jwtUser.userId,
+          name: jwtUser.fullName,
+          email: mergedHint.email ?? "",
+          phone: mergedHint.phone ?? "",
+          address: mergedHint.address ?? "",
+          role: mapRole(jwtUser.role),
+          authProvider: mergedHint.authProvider ?? "local",
+        };
+        setSession(nextSession);
+        return nextSession;
+      } catch {
+        setSession(null);
+        return null;
+      }
+    },
+    [],
+  );
+
+  // Restore non-auth workspace state and verify real Backend session on mount
+  useEffect(() => {
+    let active = true;
+
+    const saved = loadState<StoredWorkspaceState>();
     if (saved) {
       if (Array.isArray(saved.models) && saved.models.length > 0) {
         setModels(saved.models);
@@ -147,24 +352,25 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setNotifications(saved.notifications);
       }
       if (Array.isArray(saved.users)) setUsers(saved.users);
-
-      const savedUser =
-        saved.session &&
-        (saved.users ?? INITIAL_ADMIN_USERS).find(
-          (u) => u.id === saved.session?.id,
-        );
-      if (saved.session && savedUser?.status === "active") {
-        setSession({ ...saved.session, role: savedUser.role });
+      if (saved.sessionHints && typeof saved.sessionHints === "object") {
+        sessionHintsRef.current = saved.sessionHints;
+        setSessionHints(saved.sessionHints);
       }
     }
-    setHydrated(true);
-  }, []);
 
-  // Persist changes back to localStorage
+    void syncSessionFromBackend().finally(() => {
+      if (active) setHydrated(true);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [syncSessionFromBackend]);
+
+  // Persist workspace data and non-sensitive display hints to localStorage
   useEffect(() => {
     if (!hydrated) return;
-    saveState<StoredState>({
-      session,
+    saveState<StoredWorkspaceState>({
       models,
       activeModelId,
       activeDesignerTab,
@@ -174,10 +380,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       orders,
       notifications,
       users,
+      sessionHints,
     });
   }, [
     hydrated,
-    session,
     models,
     activeModelId,
     activeDesignerTab,
@@ -187,13 +393,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     orders,
     notifications,
     users,
+    sessionHints,
   ]);
-
-  const showToast = useCallback((message: string, ms = 3500) => {
-    setToastMessage(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMessage(null), ms);
-  }, []);
 
   const pushNotif = useCallback(
     (channel: AppNotification["channel"], title: string) => {
@@ -207,7 +408,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         },
         ...prev,
       ]);
-      showToast(title);
+      showToast(title, "success");
     },
     [showToast],
   );
@@ -216,31 +417,40 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   }, []);
 
-  const signIn = useCallback(
-    (input: SignInInput): SignInResult => {
-      const result = performSignIn(users, input);
-      if (!result.ok) return result;
-      setUsers(result.users);
-      setSession(result.session);
-      return result;
-    },
-    [users],
-  );
-
-  const logout = useCallback(() => {
+  const clearLocalSession = useCallback(() => {
     setSession(null);
+    setProfileModalOpen(false);
   }, []);
 
-  const resetDemo = useCallback((): boolean => {
-    if (
-      !window.confirm(
-        "Khôi phục dữ liệu mẫu? Mọi bản vẽ, đơn hàng và thay đổi đã lưu trên máy này sẽ bị xóa.",
-      )
-    ) {
-      return false;
+  const logout = useCallback(async () => {
+    try {
+      await apiClient.delete(API_ENDPOINTS.auth.logout, {
+        skipAuthRefresh: true,
+      });
+    } catch {
+      // Nếu accessToken đã hết hạn hoặc mạng gián đoạn vẫn dọn phiên phía client
+    } finally {
+      setSession(null);
+      setProfileModalOpen(false);
+      notifyInfo("Đã đăng xuất khỏi thiết bị này.");
     }
+  }, [notifyInfo]);
+
+  const openProfileModal = useCallback(() => setProfileModalOpen(true), []);
+  const closeProfileModal = useCallback(() => setProfileModalOpen(false), []);
+
+  const resetDemo = useCallback(async (): Promise<boolean> => {
+    const ok = await confirmAction({
+      title: "Khôi phục dữ liệu mẫu",
+      message:
+        "Mọi bản vẽ, đơn hàng và tồn kho mẫu đã chỉnh trên trình duyệt này sẽ được đặt lại. Tài khoản đăng nhập vẫn được giữ nguyên.",
+      confirmLabel: "Khôi phục",
+      cancelLabel: "Hủy",
+      tone: "danger",
+    });
+    if (!ok) return false;
+
     clearState();
-    setSession(null);
     setUsers(INITIAL_ADMIN_USERS);
     setModels(INITIAL_MODELS);
     setActiveModelId(INITIAL_MODELS[0].id);
@@ -250,8 +460,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setWarehouse(INITIAL_WAREHOUSE);
     setOrders(INITIAL_ORDERS);
     setNotifications(INITIAL_NOTIFICATIONS);
+    notifySuccess("Đã khôi phục dữ liệu mẫu workspace.");
     return true;
-  }, []);
+  }, [confirmAction, notifySuccess]);
 
   const sendChatMessage = useCallback(
     (requestId: string, text: string, senderRole: UserRole) => {
@@ -286,26 +497,44 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       if (!session) return;
       const blocker = userChangeBlocker(users, session.id, targetId, change);
       if (blocker) {
-        showToast(blocker, 5000);
+        notifyWarning(blocker, 5000);
         return;
       }
       const target = users.find((u) => u.id === targetId);
       if (!target) return;
-      const question =
-        "lock" in change
+
+      const isLockAction = "lock" in change;
+      const title = isLockAction
+        ? change.lock
+          ? "Khóa tài khoản"
+          : "Mở khóa tài khoản"
+        : "Đổi vai trò tài khoản";
+      const message = isLockAction
+        ? change.lock
+          ? `Khóa tài khoản ${target.name}? Người này sẽ không đăng nhập được nữa.`
+          : `Mở khóa tài khoản ${target.name}?`
+        : `Đổi vai trò của ${target.name} từ ${target.role} sang ${change.role}?`;
+
+      void confirmAction({
+        title,
+        message,
+        confirmLabel: isLockAction
           ? change.lock
-            ? `Khóa tài khoản ${target.name}? Người này sẽ không đăng nhập được.`
-            : `Mở khóa tài khoản ${target.name}?`
-          : `Đổi vai trò của ${target.name} từ ${target.role} sang ${change.role}?`;
-      if (!window.confirm(question)) return;
-      setUsers((prev) => applyUserChange(prev, targetId, change));
-      showToast(
-        "lock" in change
-          ? `${change.lock ? "Đã khóa" : "Đã mở khóa"} tài khoản ${target.name}.`
-          : `Đã đổi vai trò của ${target.name} thành ${change.role}.`,
-      );
+            ? "Khóa tài khoản"
+            : "Mở khóa"
+          : "Xác nhận đổi",
+        tone: isLockAction && change.lock ? "danger" : "primary",
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        setUsers((prev) => applyUserChange(prev, targetId, change));
+        notifySuccess(
+          isLockAction
+            ? `${change.lock ? "Đã khóa" : "Đã mở khóa"} tài khoản ${target.name}.`
+            : `Đã đổi vai trò của ${target.name} thành ${change.role}.`,
+        );
+      });
     },
-    [session, users, showToast],
+    [session, users, confirmAction, notifyWarning, notifySuccess],
   );
 
   return (
@@ -313,6 +542,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       value={{
         hydrated,
         session,
+        profileModalOpen,
         users,
         models,
         activeModelId,
@@ -322,7 +552,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         warehouse,
         orders,
         notifications,
-        toastMessage,
+        toasts,
+        confirmDialog,
         setModels,
         setActiveModelId,
         setActiveDesignerTab,
@@ -330,11 +561,21 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setReleases,
         setWarehouse,
         setOrders,
-        signIn,
+        syncSessionFromBackend,
         logout,
+        clearLocalSession,
+        openProfileModal,
+        closeProfileModal,
         resetDemo,
         pushNotif,
         showToast,
+        notifySuccess,
+        notifyError,
+        notifyWarning,
+        notifyInfo,
+        dismissToast,
+        confirmAction,
+        resolveConfirmDialog,
         markNotificationsRead,
         sendChatMessage,
         changeUser,

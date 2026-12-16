@@ -6,6 +6,8 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { WorkspaceProvider } from "@/components/workspace/WorkspaceProvider";
+import NotificationHost from "@/components/workspace/NotificationHost";
+import { AccountSecurityModalHost } from "@/features/auth";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -37,7 +39,11 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans antialiased">
-        <WorkspaceProvider>{children}</WorkspaceProvider>
+        <WorkspaceProvider>
+          {children}
+          <AccountSecurityModalHost />
+          <NotificationHost />
+        </WorkspaceProvider>
       </body>
     </html>
   );

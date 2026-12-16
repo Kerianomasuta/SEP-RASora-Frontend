@@ -9,6 +9,7 @@
 import React, { useState } from "react";
 import { AppNotification, UserRole, UserSession } from "@/types/ras";
 import RasoraLogo from "@/components/common/RasoraLogo";
+import GoogleIcon from "@/components/common/GoogleIcon";
 import { Bell, Inbox, KeyRound, LogOut, X } from "lucide-react";
 
 interface AppHeaderProps {
@@ -133,9 +134,7 @@ export default function AppHeader({
           className="px-3.5 py-2 rounded-xl border border-aqua-line/80 bg-white/60 hover:bg-white hover:border-aqua-200 text-xs font-bold text-slate-700 backdrop-blur-xs flex items-center gap-2 transition cursor-pointer"
         >
           {session.authProvider === "google" ? (
-            <span className="w-5 h-5 rounded-full bg-[#1E6FD9] text-white text-[10px] flex items-center justify-center font-extrabold">
-              G
-            </span>
+            <GoogleIcon className="h-4 w-4 shrink-0" />
           ) : (
             <KeyRound className="w-3.5 h-3.5 text-aqua-700" />
           )}
