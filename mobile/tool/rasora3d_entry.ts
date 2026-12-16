@@ -9,6 +9,9 @@ interface BridgeMessage {
 
 declare global {
   interface Window {
+    ReactNativeWebView?: {
+      postMessage: (message: string) => void;
+    };
     RasoraChannel?: {
       postMessage: (message: string) => void;
     };
@@ -23,9 +26,14 @@ declare global {
   }
 }
 
-function postToFlutter(payload: BridgeMessage): void {
+function postToHost(payload: BridgeMessage): void {
+  const serialized = JSON.stringify(payload);
   try {
-    window.RasoraChannel?.postMessage(JSON.stringify(payload));
+    if (window.ReactNativeWebView?.postMessage) {
+      window.ReactNativeWebView.postMessage(serialized);
+      return;
+    }
+    window.RasoraChannel?.postMessage(serialized);
   } catch {
     // Ignore when opened standalone outside WebView
   }
@@ -116,24 +124,24 @@ window.RasoraBridge = {
 function mount(): void {
   const container = document.getElementById("scene-root");
   if (!container) {
-    postToFlutter({ type: "error", message: "Missing #scene-root container" });
+    postToHost({ type: "error", message: "Missing #scene-root container" });
     return;
   }
   if (!hasWebgl()) {
-    postToFlutter({ type: "error", message: "WebGL is unavailable in this WebView" });
+    postToHost({ type: "error", message: "WebGL is unavailable in this WebView" });
     return;
   }
   try {
     scene = new RasScene(container);
     scene.onSelect = (id: string) => {
-      postToFlutter({ type: "select", id });
+      postToHost({ type: "select", id });
     };
     ready = true;
     flushPending();
-    postToFlutter({ type: "ready" });
+    postToHost({ type: "ready" });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    postToFlutter({ type: "error", message: msg });
+    postToHost({ type: "error", message: msg });
   }
 }
 
