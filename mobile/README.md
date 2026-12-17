@@ -1,6 +1,6 @@
 # RASora Mobile (React Native + Expo + TypeScript)
 
-Ứng dụng di động dành cho Khách hàng của nền tảng **RASora**, đồng bộ trực tiếp kiểu dữ liệu (`src/models/ras.ts`), hệ thống thiết kế Aqua (`design-system/rasora/MASTER.md`), và engine hiển thị 3D Three.js (`web/src/features/designer/three/RasScene.ts`) từ Web Frontend.
+Ứng dụng di động dành cho Khách hàng của nền tảng **RASora**, đồng bộ trực tiếp kiểu dữ liệu (`src/models/ras.ts`), hệ thống thiết kế Aqua (`design-system/rasora/MASTER.md`), và engine hiển thị 3D Three.js (`web/src/components/ras-viewer/three/RasScene.ts`) từ Web Frontend.
 
 ## Cấu trúc thư mục
 
@@ -48,3 +48,10 @@ npm run build:3d
 cd mobile
 npm run typecheck
 ```
+
+## Quy tắc cho AI Agent (Chống tạo file rác)
+
+- Chỉ tạo/sửa file đúng phạm vi yêu cầu bên trong `mobile/src/` (hoặc `mobile/tool/` khi build 3D).
+- **Cấm** để lại file tạm, script test rời, log/debug dump (`tmp*`, `temp*`, `*.log`), hoặc file sao lưu/trùng lặp (`*.bak`, `*.old`, `*Copy.tsx`, `*V2.tsx`) ở thư mục gốc repo hay `mobile/`.
+- **Cấm** tự ý tạo thêm file `.md` tóm tắt/báo cáo (`SUMMARY.md`, `NOTES.md`, `CHANGES.md`...) trừ khi được yêu cầu rõ ràng.
+- Nếu bắt buộc tạo file tạm khi kiểm tra, phải xóa sạch và kiểm tra lại `git status` trước khi kết thúc task.

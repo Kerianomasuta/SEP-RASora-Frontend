@@ -1,4 +1,4 @@
-import { CameraPreset, RasScene, SceneView } from "../../web/src/features/designer/three/RasScene";
+import { CameraPreset, RasScene, SceneView } from "../../web/src/components/ras-viewer/three/RasScene";
 import type { AiFinding, RasModel } from "../../web/src/types/ras";
 
 interface BridgeMessage {
