@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab quản lý kho thiết bị & đối tác của Admin
+ * Mục đích: Theo dõi tồn kho, cảnh báo sắp hết hàng, chỉnh sửa đơn giá, nhập kho và ẩn/hiện sản phẩm theo từng cửa hàng.
+ */
+
+
 import React, { useState } from "react";
 import { WarehouseItem } from "@/types/ras";
 import { isValidPrice } from "@/lib/orderQuote";

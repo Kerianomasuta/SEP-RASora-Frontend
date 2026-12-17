@@ -1,54 +1,47 @@
 "use client";
 
+/**
+ * [UI Component] Biểu tượng thương hiệu RASora
+ * Mục đích: Render logo SVG RASora kèm tùy chọn kích thước, phụ đề và chế độ nền sáng/tối dùng chung trên toàn hệ thống.
+ */
+
+
 import React, { useId } from "react";
 
-interface RasoraLogoProps {
-  size?: "sm" | "md" | "lg";
-  showSubtitle?: boolean;
-  showDot?: boolean;
+interface RasoraLogoMarkProps {
+  size?: number;
   onDark?: boolean;
   animated?: boolean;
+  className?: string;
 }
 
-export default function RasoraLogo({
-  size = "md",
-  showSubtitle = false,
-  showDot = true,
+export function RasoraLogoMark({
+  size = 42,
   onDark = false,
   animated = true,
-}: RasoraLogoProps) {
+  className = "",
+}: RasoraLogoMarkProps) {
   const rawId = useId();
   const uid = `ras${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
-  const iconSize = size === "sm" ? 34 : size === "lg" ? 52 : 42;
-  const textClass =
-    size === "sm"
-      ? "text-lg"
-      : size === "lg"
-      ? "text-3xl"
-      : "text-[22px]";
-
-  const oraGradient = onDark
-    ? "linear-gradient(90deg, #5efce8 0%, #ffffff 35%, #38bdf8 70%, #7dfcf4 100%)"
-    : "linear-gradient(90deg, #00898f 0%, #00b8c9 35%, #0284c7 70%, #00bfa5 100%)";
-
   return (
-    <div className="inline-flex items-center gap-2.5 select-none">
-      {/* Vivid Holo Prism Cube — Deep Ocean-Crystal Droplet + Luminous Faceted 3D Cube */}
-      <svg
-        width={iconSize}
-        height={iconSize}
-        viewBox="0 0 64 64"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 overflow-visible"
-        style={{
-          filter: onDark
-            ? "drop-shadow(0 0 8px rgba(56, 242, 232, 0.35))"
-            : "drop-shadow(0 3px 6px rgba(10, 74, 88, 0.26))",
-        }}
-        aria-hidden="true"
-      >
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`shrink-0 overflow-visible ${className}`.trim()}
+      style={{
+        filter:
+          size <= 24
+            ? undefined
+            : onDark
+              ? "drop-shadow(0 0 8px rgba(56, 242, 232, 0.35))"
+              : "drop-shadow(0 3px 6px rgba(10, 74, 88, 0.26))",
+      }}
+      aria-hidden="true"
+    >
         <defs>
           {/* Deep ocean-crystal droplet fill so white sparkles & prism pop brightly even on white headers */}
           <radialGradient id={`${uid}_dropCore`} cx="45%" cy="32%" r="68%">
@@ -261,6 +254,40 @@ export default function RasoraLogo({
           <circle cx="20.5" cy="40.5" r="1.35" fill="#80fffa" opacity="0.9" />
         </g>
       </svg>
+  );
+}
+
+interface RasoraLogoProps {
+  size?: "sm" | "md" | "lg";
+  showSubtitle?: boolean;
+  showDot?: boolean;
+  onDark?: boolean;
+  animated?: boolean;
+}
+
+export default function RasoraLogo({
+  size = "md",
+  showSubtitle = false,
+  showDot = true,
+  onDark = false,
+  animated = true,
+}: RasoraLogoProps) {
+  const iconSize = size === "sm" ? 34 : size === "lg" ? 52 : 42;
+  const textClass =
+    size === "sm"
+      ? "text-lg"
+      : size === "lg"
+      ? "text-3xl"
+      : "text-[22px]";
+
+  const oraGradient = onDark
+    ? "linear-gradient(90deg, #5efce8 0%, #ffffff 35%, #38bdf8 70%, #7dfcf4 100%)"
+    : "linear-gradient(90deg, #00898f 0%, #00b8c9 35%, #0284c7 70%, #00bfa5 100%)";
+
+  return (
+    <div className="inline-flex items-center gap-2.5 select-none">
+      {/* Vivid Holo Prism Cube — Deep Ocean-Crystal Droplet + Luminous Faceted 3D Cube */}
+      <RasoraLogoMark size={iconSize} onDark={onDark} animated={animated} />
 
       <div className="leading-none">
         <div className={`font-extrabold tracking-tight ${textClass}`}>

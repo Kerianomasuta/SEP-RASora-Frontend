@@ -1,5 +1,13 @@
+/**
+ * [Root Layout] Layout gốc của ứng dụng Next.js
+ * Mục đích: Khai báo font chữ (Plus Jakarta Sans, JetBrains Mono), metadata SEO và nạp CSS toàn cục cho toàn bộ hệ thống.
+ */
+
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { WorkspaceProvider } from "@/components/workspace/WorkspaceProvider";
+import NotificationHost from "@/components/workspace/NotificationHost";
+import { AccountSecurityModalHost } from "@/features/auth";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -30,7 +38,13 @@ export default function RootLayout({
       lang="vi"
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <WorkspaceProvider>
+          {children}
+          <AccountSecurityModalHost />
+          <NotificationHost />
+        </WorkspaceProvider>
+      </body>
     </html>
   );
 }

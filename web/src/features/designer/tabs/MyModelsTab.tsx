@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab quản lý danh sách mô hình của Designer
+ * Mục đích: Cho phép tạo mới, mở, nhân bản, xuất JSON hoặc xóa các bản thiết kế RAS đang lưu trong phiên làm việc.
+ */
+
+
 import React, { useState } from "react";
 import { RasModel } from "@/types/ras";
 import { calculateSystemMetrics } from "@/lib/rasEngine";

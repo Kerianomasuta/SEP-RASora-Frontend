@@ -1,7 +1,8 @@
 /**
- * Keeps the demo's state in localStorage so a reload does not lose work.
- * Bump the version when the stored shape changes; old data is then ignored.
+ * [Domain Engine] Tiện ích lưu trữ trạng thái demo trên localStorage
+ * Mục đích: Đọc, ghi và xóa trạng thái phiên làm việc cục bộ theo khóa phiên bản (rasora:state:v1; tăng version khi đổi cấu trúc dữ liệu) để không mất dữ liệu khi tải lại trang.
  */
+
 const KEY = "rasora:state:v1";
 
 export function loadState<T>(): Partial<T> | null {

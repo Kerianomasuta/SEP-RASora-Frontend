@@ -1,3 +1,8 @@
+/**
+ * [Domain Engine] Logic tính báo giá linh kiện & đặt phiên bản
+ * Mục đích: Tạo bảng báo giá từ BOM bản vẽ theo giá kho hiện tại, kiểm tra giá hợp lệ và sinh mã phiên bản tiếp theo (v1, v2...).
+ */
+
 import type {
   ConsultationRequest,
   OrderRecord,

@@ -14,4 +14,5 @@ Before writing or modifying any frontend code (API integration, state management
 - Keep `web/src/app/` strictly for routing.
 - Place feature logic, API calls (`api/`), hooks (`hooks/`), types (`types/`), and feature UI (`components/`, `tabs/`) inside `web/src/features/<feature>/`.
 - Route all HTTP calls through `web/src/lib/api/client.ts` (never raw `fetch()` inside UI components).
+- **Mandatory File-Purpose Header Comment:** Every `.ts`/`.tsx` file created or edited under `web/src/` **must** include a concise top-of-file JSDoc header note stating its layer/type (e.g. `[UI Component]`, `[API Service]`, `[API / Mock Data]`, `[Custom Hook]`, `[Route Page]`, `[Types / DTO]`, `[Utility / Helper]`, `[Domain Engine]`, `[3D Scene]`, `[Barrel Export]`) and a brief 1–2 sentence description of what the file does. If the file uses `"use client";`, keep `"use client";` on line 1 and place the header comment immediately below it.
 - Run `npx tsc --noEmit` and `npm test` inside `web/` to verify changes.

@@ -1,5 +1,14 @@
-import type { AuthProvider, UserRole, UserSession } from "@/types/ras";
-import type { AdminUserRecord } from "@/data/adminMockData";
+/**
+ * [Domain Engine] Logic xác thực & phân quyền tài khoản cục bộ
+ * Mục đích: Xử lý đăng nhập, đăng ký (mặc định Customer), kiểm tra số điện thoại VN và các ràng buộc không cho tự khóa/hạ quyền Admin cuối cùng.
+ */
+
+import type {
+  AdminUserRecord,
+  AuthProvider,
+  UserRole,
+  UserSession,
+} from "@/types/ras";
 
 export interface SignInInput {
   email: string;

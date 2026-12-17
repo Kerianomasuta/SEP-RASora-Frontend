@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab kiểm tra AI Verifier & phát hành phiên bản
+ * Mục đích: Liệt kê các phát hiện lỗi/cảnh báo kỹ thuật từ AI, kích hoạt Auto-Fix và phát hành phiên bản bản vẽ mới cho khách hàng.
+ */
+
+
 import React, { useState } from "react";
 import { AiFinding, ReleasedVersion } from "@/types/ras";
 import { ChevronDown, ChevronUp, Rocket, Wrench } from "lucide-react";

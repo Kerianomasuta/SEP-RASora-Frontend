@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab báo giá & đơn hàng của Khách hàng
+ * Mục đích: Tính báo giá linh kiện theo bản vẽ đã chốt, cho phép đặt mua (giao hàng/tự nhận), hủy đơn và theo dõi trạng thái đơn hàng.
+ */
+
+
 import React, { useId, useRef, useState } from "react";
 import {
   ConsultationRequest,
@@ -11,6 +17,7 @@ import {
 import { formatVnd } from "@/lib/rasEngine";
 import { buildOrderQuote, OrderQuote } from "@/lib/orderQuote";
 import { isValidVnPhone } from "@/lib/accounts";
+import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import {
   AlertCircle,
   CheckCircle2,
@@ -55,6 +62,7 @@ export default function CustomerOrdersTab({
   onUpdateOrderStatus,
   onTriggerAdminRestockAlert,
 }: CustomerOrdersTabProps) {
+  const { confirmAction } = useWorkspace();
   const [buyComponents, setBuyComponents] = useState(true);
   const [excludedSkus, setExcludedSkus] = useState<Record<string, boolean>>({});
   const [deliveryMethod, setDeliveryMethod] = useState<"shipping" | "pickup">(
@@ -512,13 +520,14 @@ export default function CustomerOrdersTab({
                             <button
                               type="button"
                               onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `Hủy đơn #${ord.id}? Bạn không thể khôi phục đơn đã hủy.`
-                                  )
-                                ) {
-                                  onUpdateOrderStatus?.(ord.id, "cancelled");
-                                }
+                                void confirmAction({
+                                  title: "Hủy đơn hàng",
+                                  message: `Hủy đơn #${ord.id}? Bạn không thể khôi phục đơn đã hủy.`,
+                                  confirmLabel: "Xác nhận hủy",
+                                  tone: "danger",
+                                }).then((ok) => {
+                                  if (ok) onUpdateOrderStatus?.(ord.id, "cancelled");
+                                });
                               }}
                               className="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-bold transition cursor-pointer"
                             >

@@ -9,7 +9,7 @@
 
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript (`strict: true`)
 - **Styling:** Tailwind CSS v4 (`src/app/globals.css`) + CSS Modules khi cần
-- **3D Engine:** Three.js (`src/features/designer/three/`)
+- **3D Engine:** Three.js (`src/components/ras-viewer/three/`)
 - **Cổng chạy mặc định:** **`5000`**
 - **Lệnh thao tác (chạy bên trong `web/`):**
   ```powershell
@@ -30,18 +30,25 @@ web/
 ├── tests/                      # Unit test (*.test.mjs)
 └── src/
     ├── app/                    # [ROUTING LAYER ONLY] App Router pages, layout, globals.css
-    │   ├── layout.tsx
-    │   ├── page.tsx
+    │   ├── layout.tsx          # Layout gốc (font, metadata, WorkspaceProvider, AccountSecurityModalHost)
+    │   ├── page.tsx            # Trang giới thiệu sản phẩm (/)
     │   ├── globals.css
-    │   ├── landing/page.tsx
-    │   └── app/page.tsx
+    │   ├── api/auth/session/route.ts # BFF đọc HttpOnly JWT cookie trả metadata phiên an toàn
+    │   ├── login/page.tsx      # Đăng nhập / Đăng ký (/login)
+    │   ├── auth/google/callback/page.tsx # Nhận callback Google OAuth2 (/auth/google/callback)
+    │   ├── reset-password/page.tsx # Đặt lại mật khẩu từ link email (/reset-password?uuid=...)
+    │   ├── customer/page.tsx   # Cổng Khách hàng (/customer)
+    │   ├── designer/page.tsx   # Không gian thiết kế 2D/3D (/designer)
+    │   ├── lead/page.tsx       # Không gian Lead Designer (/lead)
+    │   └── admin/page.tsx      # Bảng quản trị Admin (/admin)
     │
     ├── features/               # [CORE] Tổ chức theo từng nghiệp vụ (Feature)
+    │   ├── landing/            # Trang giới thiệu RASora 3D & ước tính quy mô
     │   ├── auth/               # Đăng ký, đăng nhập, OTP, OAuth2, đổi mật khẩu
     │   ├── customer/           # Tạo yêu cầu RAS, xem bản vẽ, duyệt Policy, đơn hàng
-    │   ├── designer/           # Editor 2D/3D, mô phỏng, AI Verifier, Auto-Fix, phiên bản
+    │   ├── designer/           # Không gian thiết kế, quản lý mô hình, mô phỏng, AI Verifier
+    │   ├── lead-designer/      # Phân công job (< 3 slot), cổng duyệt AI QA, đối chiếu BOM delta
     │   ├── admin/              # Quản lý user, kho/shop, đơn hàng, doanh thu, cảnh báo nhập kho
-    │   ├── landing/            # (Định hướng gom dần các section trang Landing vào đây)
     │   └── <feature-name>/     # Cấu trúc chuẩn cho MỖI feature mới/mở rộng:
     │       ├── api/            # Hàm gọi HTTP API thuần (không dùng React hook)
     │       ├── hooks/          # Custom hooks (quản lý loading/error/data, mutation, form)
@@ -52,9 +59,9 @@ web/
     │       └── index.ts        # Public API (barrel file) export ra ngoài
     │
     ├── components/             # [SHARED UI] Component dùng chung giữa >= 2 features
-    │   ├── common/             # AppHeader, Modal, ProfileModal, RasoraLogo, Button...
-    │   ├── landing/            # Các section trang landing hiện có
-    │   └── RasoraApp.tsx       # Shell điều phối ứng dụng (tránh phình to thêm logic mới)
+    │   ├── common/             # Modal, ProfileModal, RasoraLogo...
+    │   ├── workspace/          # WorkspaceProvider, RoleLayoutShell, AppHeader
+    │   └── ras-viewer/         # Bộ hiển thị RAS 2D/3D dùng chung (Canvas2D, Viewport3D, three/)
     │
     ├── lib/                    # [INFRASTRUCTURE & DOMAIN ENGINES] Không gắn với UI cụ thể
     │   ├── api/                # HTTP client dùng chung (client.ts, error.ts, endpoints.ts)
@@ -85,7 +92,7 @@ src/app/  ──▶  src/features/<feature>  ──▶  src/components/common/
    - Chỉ import qua `features/B/index.ts`, **hoặc**
    - Đưa phần dùng chung xuống `src/components/common/`, `src/lib/`, hoặc `src/types/`.
 3. **Không import ngược:** `src/components/common/`, `src/lib/`, `src/types/` **CẤM** import từ `src/features/` hay `src/app/`.
-4. **Không nhồi thêm logic mới vào `RasoraApp.tsx`:** Khi thêm tính năng hay tích hợp API mới, đặt code vào đúng `src/features/<feature>/` thay vì viết thêm state/handler dài trong `RasoraApp.tsx`.
+4. **Giữ `WorkspaceProvider` mỏng:** Khi thêm tính năng hay tích hợp API mới, đặt state/handler vào đúng `src/features/<feature>/` thay vì nhồi thêm logic nghiệp vụ riêng của từng role vào `WorkspaceProvider.tsx`.
 
 ---
 
@@ -215,6 +222,41 @@ export function useCreateRasRequest() {
 | Types | `types.ts` hoặc `<domain>.types.ts` | `features/customer/types.ts` |
 | Unit tests | `<module>.test.mjs` | `web/tests/orderQuote.test.mjs` |
 
+### 6.1. Quy tắc bắt buộc ghi chú đầu file (File-Purpose Header Note)
+
+Mọi file `.ts` / `.tsx` trong `web/src/` (khi tạo mới hoặc chỉnh sửa) **BẮT BUỘC** phải có khối comment ngắn ở đầu file nêu rõ **loại file** và **nhiệm vụ chính** để bất kỳ dev hoặc AI nào mở file lên đều biết ngay file đó dùng để làm gì (chứa UI component, gọi API, custom hook, định nghĩa type, hay xử lý logic):
+
+- Nếu file có `"use client";` → giữ `"use client";` ở dòng 1, đặt khối chú thích ngay bên dưới.
+- Nếu là file thuần Server / TS không có `"use client";` → đặt khối chú thích ngay từ dòng 1.
+- Các nhãn `[Loại file]` chuẩn dùng thống nhất:
+  - `[Route Page]` / `[Root Layout]` — File định tuyến / layout Next.js trong `src/app/`
+  - `[UI Component]` — Component giao diện (shared, feature, tab, modal)
+  - `[API Service]` / `[API / Mock Data]` — Hàm gọi HTTP API hoặc dữ liệu mẫu giả lập
+  - `[Custom Hook]` — Hook quản lý state, gọi API, điều phối nghiệp vụ
+  - `[Types / DTO]` — Khai báo interface, type, DTO
+  - `[Utility / Helper]` — Hàm tiện ích thuần (format, validate, tính toán nhỏ)
+  - `[Domain Engine]` — Logic nghiệp vụ lõi (mô phỏng RAS, Auto-Fix, báo giá, tài khoản, storage)
+  - `[3D Scene]` — Module dựng hình & điều khiển cảnh 3D (Three.js)
+  - `[Barrel Export]` — File `index.ts` gom export public của feature
+
+**Mẫu chuẩn:**
+
+```ts
+"use client";
+
+/**
+ * [UI Component] Thanh tiêu đề khu vực Lead Designer
+ * Mục đích: Hiển thị logo, thông tin tài khoản hiện tại và hộp thông báo của Lead Designer.
+ */
+```
+
+```ts
+/**
+ * [API Service] Gọi API yêu cầu thiết kế RAS
+ * Mục đích: Cung cấp các hàm async gọi apiClient để tạo mới và truy vấn danh sách yêu cầu RAS.
+ */
+```
+
 ---
 
 ## 7. Checklist AI bắt buộc kiểm tra trước khi báo xong
@@ -222,6 +264,7 @@ export function useCreateRasRequest() {
 Trước khi kết thúc bất kỳ task nào (gọi API hoặc sửa UI), AI **phải** tự rà soát:
 
 - [ ] File mới đã đặt đúng `src/features/<feature>/{api,hooks,components,tabs,types,utils}` chưa?
+- [ ] Mọi file `.ts`/`.tsx` mới tạo hoặc vừa sửa trong `web/src/` đã có chú thích đầu file `[Loại file]` + `Mục đích` chưa?
 - [ ] Không có lời gọi `fetch()` trực tiếp trong UI component hoặc trong `src/app/`?
 - [ ] Không có import chéo trái chiều (không import sâu vào nội bộ feature khác; `lib/` và `components/common/` không import từ `features/`)?
 - [ ] UI xử lý đủ trạng thái `loading` / `error` / `empty` / `success` và không dùng `any`?
@@ -245,4 +288,4 @@ Copy nhanh một trong 2 mẫu dưới đây mỗi khi giao việc cho AI:
 **Mẫu 2 – Khi sửa hoặc tạo mới UI:**
 > Đọc kỹ và tuân thủ nghiêm ngặt `@web/README.md` (Feature-Based) và design token trong `web/src/app/globals.css`.  
 > Sửa/tạo UI cho `[màn hình / tab]` trong feature `[tên feature]`: `[mô tả chi tiết]`.  
-> Tách component con gọn gàng trong `features/<feature>/components/`, không nhồi thêm logic vào `RasoraApp.tsx`, chạy `npx tsc --noEmit` để kiểm tra.
+> Tách component con gọn gàng trong `features/<feature>/components/`, giữ `WorkspaceProvider.tsx` mỏng, chạy `npx tsc --noEmit` để kiểm tra.

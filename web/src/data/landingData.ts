@@ -1,3 +1,8 @@
+/**
+ * [API / Mock Data] Dữ liệu cấu hình & nội dung tĩnh trang Landing
+ * Mục đích: Chứa cấu hình video hero, danh sách 6 công đoạn RAS, tiêu chí chi phí, preset quy mô bể và hàm tính chi phí điện minh họa.
+ */
+
 export type RasStageId =
   | "fish_tank"
   | "mechanical_filter"
@@ -48,49 +53,87 @@ export interface TankScalePreset {
 
 export const ELECTRICITY_RATE_VND = 2450;
 
+export interface LandingHighlightItem {
+  title: string;
+  detail: string;
+}
+
 export const HERO_VIDEO_CONFIG = {
   mp4Src: "/videos/ras-intro.mp4",
   // The same film at 720p for the page background.
   previewSrc: "/videos/ras-preview.mp4",
   posterSrc: "/videos/ras-intro.jpg",
-  systemName: "Hệ thống lọc nước RAS",
-  shortTagline: "Theo dòng nước từ đáy bể cá, qua từng thiết bị xử lý rồi trở về bể nuôi.",
+  systemName: "Thiết kế & giả lập hệ thống RAS bằng 3D",
+  shortTagline:
+    "Một không gian 3D trực quan giúp người thiết kế và khách hàng cùng hình dung bố trí vật liệu, chỉ số vận hành và chi phí đầu tư — trước khi thi công thực tế.",
   references: [
     { name: "UC Davis Aquaculture", url: "https://www.youtube.com/watch?v=B56-fHaXoKY" },
     { name: "MAT-KULING", url: "https://www.youtube.com/watch?v=jCJ7y8O7LyA" },
   ],
 };
 
-/** Các hạn chế phổ biến của mô hình nuôi ao/hệ thống lọc thường chưa khắc phục được */
-export const TRADITIONAL_LIMITATIONS: string[] = [
-  "Phụ thuộc nguồn nước tự nhiên đang ô nhiễm và khan hiếm",
-  "Tiêu tốn lượng nước cấp lớn, xả thải trực tiếp ra môi trường",
-  "Khó ngăn chặn mầm bệnh xâm nhập và biến động thời tiết",
-  "Tích tụ chất thải đáy ao sinh khí độc NH₃, NO₂⁻, H₂S",
-  "Mật độ nuôi thấp, tốn quỹ đất và thiếu kiểm thử trước khi lắp",
+/** Hạn chế khi triển khai xây dựng hệ thống RAS mà chưa có nền tảng thiết kế & giả lập 3D thống nhất */
+export const WITHOUT_PLATFORM_CHALLENGES: LandingHighlightItem[] = [
+  {
+    title: "Phụ thuộc chuyên gia & khảo sát hiện trường nhiều vòng",
+    detail:
+      "Phải thuê tư vấn riêng, đi khảo sát thực tế lặp đi lặp lại để lên phương án sơ bộ, tốn nhiều thời gian và chi phí.",
+  },
+  {
+    title: "Dùng chắp vá nhiều công cụ rời rạc",
+    detail:
+      "Vẽ mặt bằng bằng CAD, tính thông số thủy lực & sinh khối trên Excel, tách riêng bảng vật tư — sửa một chỗ phải tính lại toàn bộ.",
+  },
+  {
+    title: "Khoảng cách góc nhìn giữa khách hàng và người thiết kế",
+    detail:
+      "Hai người làm việc trên hai ngôn ngữ khác nhau: bản vẽ 2D và bảng số liệu khô khan khiến khách hàng khó hình dung hệ thống có thật sự phù hợp mặt bằng hay không.",
+  },
+  {
+    title: "Không biết trước hệ thống có vận hành ổn hay không",
+    detail:
+      "Thiếu nơi giả lập trước các tình huống sự cố (tắt bơm, mất điện, nghẹt lọc, suy giảm vi sinh) khiến sai sót chỉ lộ ra khi đã bỏ tiền thi công.",
+  },
+  {
+    title: "Khó hình dung thiết kế vật liệu và chi phí thực tế",
+    detail:
+      "Khó đối chiếu trực tiếp từng thiết bị, tuyến ống trên bản vẽ với tổng vốn đầu tư (CAPEX) và chi phí điện vận hành hằng tháng (OPEX).",
+  },
 ];
 
-/** Tổng hợp định hướng từ tài liệu kỹ thuật hệ thống lọc nước tuần hoàn RAS (flashct.vn) */
-export const RAS_OBJECTIVES: string[] = [
-  "Kiểm soát chặt chất lượng nước (DO, pH, nhiệt độ, NH₃, NO₂⁻)",
-  "Giải bài toán khan hiếm và ô nhiễm nguồn nước mặt",
-  "Tối ưu diện tích đất, nâng cao mật độ nuôi thương phẩm",
-  "Giảm tối đa lượng nước thải xả ra môi trường tự nhiên",
+/** Giá trị RASora mang lại cho Khách hàng / Chủ trại */
+export const CUSTOMER_PLATFORM_VALUES: string[] = [
+  "Quan sát trực quan bố trí bể, cụm lọc và đường ống qua mô hình 3D sinh động mà không cần chuyên môn kỹ thuật sâu",
+  "Nắm rõ ngay các chỉ số vận hành cốt lõi (sinh khối, lưu lượng, DO, TAN-N) gắn trực tiếp với mặt bằng thực tế",
+  "Minh bạch thiết kế vật liệu (BOM), chi phí đầu tư ban đầu (CAPEX) và tiền điện vận hành 24/7 (OPEX)",
+  "Xem trước kết quả giả lập rủi ro và phản hồi chỉnh sửa theo phiên bản để yên tâm chốt trước khi thi công",
 ];
 
-export const RAS_BENEFITS: string[] = [
-  "Tái sử dụng nguồn nước tuần hoàn, tiết kiệm nước cấp tối đa",
-  "An toàn sinh học cao, ngăn chặn mầm bệnh xâm nhập từ bên ngoài",
-  "Nâng cao năng suất và tỷ lệ sống trên cùng đơn vị diện tích",
-  "Thân thiện môi trường, hướng tới nông nghiệp tuần hoàn bền vững",
+/** Giá trị RASora mang lại cho Người thiết kế / Kỹ sư triển khai */
+export const DESIGNER_PLATFORM_VALUES: string[] = [
+  "Thay thế nhiều phần mềm rời rạc bằng một không gian dựng mô hình 2D/3D đồng bộ cho 9 nhóm thiết bị chuẩn",
+  "Tự động tính toán sinh khối, tải xử lý vi sinh, tổn thất cột áp và công suất điện ngay khi bố trí thiết bị",
+  "Giả lập 6 kịch bản sự cố xấu nhất và kiểm định bằng AI Verifier để xác nhận độ an toàn trước khi bàn giao",
+  "Đồng bộ tự động danh mục vật liệu và dự toán chi phí theo đúng phiên bản thiết kế, giảm hiểu nhầm với khách hàng",
 ];
 
-export const RAS_VISION = {
-  headline: "Hướng tới nền thủy sản công nghệ cao, tuần hoàn và bền vững",
+export const RASORA_CORE_MESSAGE = {
+  eyebrow: "Thông điệp cốt lõi của RASora",
+  headline:
+    "Giả lập 3D trước — thấy rõ chỉ số, thiết kế vật liệu và chi phí trước khi xây thật.",
   pillars: [
-    "Độc lập trước biến đổi khí hậu và nguồn nước suy giảm",
-    "Giảm phát thải, đáp ứng tiêu chuẩn môi trường khắt khe",
-    "Chuẩn hóa thiết kế số 2D/3D để tối ưu hiệu quả đầu tư",
+    {
+      title: "Trực quan 3D sinh động",
+      detail: "Ai cũng có thể hình dung hệ thống rõ ràng mà không cần đọc bản vẽ kỹ thuật phức tạp.",
+    },
+    {
+      title: "Một nơi duy nhất cho 3 yếu tố",
+      detail: "Liên kết trực tiếp mô hình thiết kế vật liệu với chỉ số kỹ thuật và dự toán chi phí.",
+    },
+    {
+      title: "Chung góc nhìn giữa hai phía",
+      detail: "Giúp người thiết kế và khách hàng kiểm chứng hệ thống khả thi trước khi xuống tiền thi công.",
+    },
   ],
 };
 
@@ -309,15 +352,15 @@ export const TANK_SCALE_PRESETS: TankScalePreset[] = [
 export const PLATFORM_WORKFLOW_STEPS = [
   {
     step: "1",
-    title: "Nhập mặt bằng & mục tiêu nuôi với AI",
+    title: "Nhập mặt bằng, mục tiêu nuôi & ngân sách để AI khởi tạo cấu hình",
   },
   {
     step: "2",
-    title: "Thiết kế 2D/3D & kiểm định 6 kịch bản sự cố",
+    title: "Thiết kế & giả lập 3D trực quan, kiểm định chỉ số và 6 kịch bản sự cố",
   },
   {
     step: "3",
-    title: "Nhận báo giá tổng thể & triển khai lắp đặt",
+    title: "Chốt thiết kế vật liệu (BOM), minh bạch chi phí & sẵn sàng triển khai",
   },
 ];
 

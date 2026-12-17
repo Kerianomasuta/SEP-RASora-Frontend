@@ -1,3 +1,8 @@
+/**
+ * [Domain Engine] Động cơ tính toán kỹ thuật, AI Verifier & mô phỏng RAS
+ * Mục đích: Tính thể tích nước, tải sinh học, kiểm định các quy tắc kỹ thuật (AI findings), chạy mô phỏng 6 kịch bản sự cố và định dạng tiền tệ.
+ */
+
 import type {
   AiFinding,
   RasEquipment,

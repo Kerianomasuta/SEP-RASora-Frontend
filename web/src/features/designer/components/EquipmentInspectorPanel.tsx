@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Bảng thuộc tính thiết bị đang chọn (Inspector)
+ * Mục đích: Cho phép chỉnh sửa kích thước, công suất, thông số kỹ thuật, nhân bản hoặc xóa thiết bị đang được chọn trong không gian thiết kế.
+ */
+
+
 import React, { useState } from "react";
 import styles from "../DesignerWorkspace.module.css";
 import { AiFinding, RasEquipment } from "@/types/ras";

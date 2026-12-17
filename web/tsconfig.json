@@ -25,6 +25,12 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@shared": [
+        "../shared/src/index.ts"
+      ],
+      "@shared/*": [
+        "../shared/src/*"
       ]
     }
   },
@@ -32,6 +38,7 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    "../shared/src/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],

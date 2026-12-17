@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Tab cấu hình thông số trại nuôi & mật độ cá
+ * Mục đích: Cho phép Designer nhập kích thước nhà xưởng, loài cá, sinh khối mục tiêu, tỷ lệ cho ăn và xem tóm tắt tải sinh học.
+ */
+
+
 import React from "react";
 import { RasModel } from "@/types/ras";
 import { formatVnd, SystemMetrics } from "@/lib/rasEngine";

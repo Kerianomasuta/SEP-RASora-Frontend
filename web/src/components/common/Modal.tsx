@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Hộp thoại Modal dùng chung
+ * Mục đích: Cung cấp khung dialog HTML chuẩn có tiêu đề, mô tả, nền mờ và xử lý đóng bằng ESC/click ngoài cho toàn ứng dụng.
+ */
+
+
 import React, { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 

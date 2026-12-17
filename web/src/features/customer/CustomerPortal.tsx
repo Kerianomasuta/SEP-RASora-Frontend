@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Cổng thông tin khách hàng (Customer Portal)
+ * Mục đích: Điều phối các tab dành cho khách hàng gồm Tạo yêu cầu RAS, Xem bản vẽ 2D/3D đã bàn giao và Đặt mua/Theo dõi đơn hàng.
+ */
+
+
 import React, { useState } from "react";
 import {
   ConsultationRequest,
@@ -12,7 +18,7 @@ import { OrderQuote } from "@/lib/orderQuote";
 import ViewDrawingTab from "./tabs/ViewDrawingTab";
 import CreateRequestTab from "./tabs/CreateRequestTab";
 import CustomerOrdersTab from "./tabs/CustomerOrdersTab";
-import { Droplets, FileCheck2, FilePlus2, ShoppingBag } from "lucide-react";
+import { FileCheck2, FilePlus2, ShoppingBag } from "lucide-react";
 
 interface CustomerPortalProps {
   session: UserSession;
@@ -82,15 +88,6 @@ export default function CustomerPortal({
             <span className="text-sm font-extrabold text-aqua-950">
               Cổng Khách Hàng: {session.name}
             </span>
-            <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-aqua-100 text-aqua-700 border border-aqua-600/25 flex items-center gap-1.5">
-              <Droplets className="w-3.5 h-3.5 text-aqua-600" /> Chuẩn RAS Nước
-              Ngọt (0‰)
-            </span>
-            {session.authProvider === "google" && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF6FF] text-[#1D4ED8] border border-blue-200/70">
-                Tag: Google OAuth2
-              </span>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 bg-aqua-50 p-1.5 rounded-2xl border border-aqua-line">

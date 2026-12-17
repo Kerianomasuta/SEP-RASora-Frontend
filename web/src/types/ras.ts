@@ -1,3 +1,8 @@
+/**
+ * [Types / DTO] Kiểu dữ liệu miền nghiệp vụ dùng chung toàn ứng dụng
+ * Mục đích: Định nghĩa các domain model cốt lõi gồm UserSession, RasModel, RasEquipment, RasPipe, AiFinding, SimulationResult, ConsultationRequest, OrderRecord và WarehouseItem.
+ */
+
 export type UserRole = "designer" | "customer" | "admin";
 
 export type AuthProvider = "local" | "google";
@@ -268,4 +273,18 @@ export interface AppNotification {
   title: string;
   time: string;
   unread: boolean;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  role: UserRole;
+  authProvider: AuthProvider;
+  otpVerified: boolean;
+  activeQueueCount?: number;
+  status: "active" | "locked";
+  joinedAt: string;
 }

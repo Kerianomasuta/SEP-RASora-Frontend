@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * [UI Component] Màn hình điều phối quản trị (Admin Console)
+ * Mục đích: Tổ chức thanh chuyển tab và phân phối dữ liệu cho 4 khu vực quản trị: Người dùng, Cửa hàng/Kho, Đơn hàng và Doanh thu.
+ */
+
+
 import React, { useState } from "react";
 import {
   ConsultationRequest,
