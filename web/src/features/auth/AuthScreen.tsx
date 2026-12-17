@@ -11,6 +11,7 @@ import RasoraLogo from "@/components/common/RasoraLogo";
 import GoogleIcon from "@/components/common/GoogleIcon";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { getGoogleAuthStartUrl } from "./api/auth.api";
+import AuthAquaticBackdrop from "./components/AuthAquaticBackdrop";
 import type { LoginRequestDto, RegisterRequestDto } from "./types";
 import {
   isValidBackendPhone,
@@ -24,13 +25,10 @@ import {
   Eye,
   EyeOff,
   Info,
-  Layers,
   Loader2,
   Lock,
   Mail,
   Phone,
-  ShieldCheck,
-  Sparkles,
   User,
 } from "lucide-react";
 
@@ -113,61 +111,20 @@ export default function AuthScreen({
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-aqua-50 p-4 sm:p-8">
-      <div className="ras-animate-in grid min-h-[600px] w-full max-w-[1000px] grid-cols-1 overflow-hidden rounded-[32px] border border-aqua-line bg-white shadow-[0_28px_70px_-18px_rgba(13,48,54,0.16)] lg:grid-cols-12">
+    <div className="flex min-h-dvh w-full items-center justify-center bg-aqua-50 p-3 sm:p-5 lg:h-dvh lg:overflow-hidden lg:p-6">
+      <div className="ras-animate-in grid w-full max-w-[980px] grid-cols-1 overflow-hidden rounded-[28px] border border-aqua-line bg-white shadow-[0_28px_70px_-18px_rgba(13,48,54,0.16)] lg:h-[min(560px,calc(100dvh-3rem))] lg:grid-cols-12">
         {/* Left brand panel */}
-        <div className="relative flex flex-col justify-between overflow-hidden bg-aqua-300 p-8 text-aqua-950 sm:p-10 lg:col-span-5">
-          <svg
-            viewBox="0 0 600 600"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
-            aria-hidden
-          >
-            <circle cx="300" cy="280" r="180" fill="white" fillOpacity="0.3" />
-            <path
-              d="M -40 420 C 120 120, 380 80, 620 260"
-              fill="none"
-              stroke="white"
-              strokeWidth="22"
-              strokeLinecap="round"
-            />
-          </svg>
+        <div className="relative flex min-h-[340px] flex-col items-center justify-end overflow-hidden bg-aqua-300 p-6 text-aqua-950 sm:p-8 lg:col-span-5 lg:min-h-0">
+          <AuthAquaticBackdrop />
 
-          <div className="relative z-10 self-start rounded-2xl bg-white/95 px-4 py-2.5 shadow-md backdrop-blur-md">
+          <div className="relative z-10 rounded-2xl bg-white/95 px-4 py-2.5 shadow-md backdrop-blur-md">
             <RasoraLogo size="md" showSubtitle />
-          </div>
-
-          <div className="relative z-10 space-y-4 pt-10">
-            <div>
-              <span className="mb-2 inline-block rounded-full bg-white/60 px-3 py-1 text-[11px] font-bold text-aqua-950">
-                LIVE 3D · RECIRCULATING AQUA
-              </span>
-              <h1 className="text-xl font-extrabold">
-                Nền tảng Thiết kế & Mô phỏng RAS 3D
-              </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-aqua-950">
-                Đăng nhập bằng tài khoản RASora hoặc Google để truy cập không
-                gian thiết kế 2D/3D, kiểm định AI và quản lý đơn hàng.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-aqua-950">
-              <span className="flex items-center gap-1">
-                <Layers className="h-3.5 w-3.5 text-aqua-800" /> 2D/3D WebGL
-              </span>
-              <span className="flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-aqua-800" /> HttpOnly
-                JWT
-              </span>
-              <span className="flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5 text-aqua-800" /> Email OTP
-              </span>
-            </div>
           </div>
         </div>
 
         {/* Right form panel */}
-        <div className="flex flex-col justify-center bg-white p-7 sm:p-10 lg:col-span-7">
-          <div className="mx-auto w-full max-w-md space-y-5">
+        <div className="flex flex-col justify-center overflow-y-auto bg-white p-6 sm:p-8 lg:col-span-7">
+          <div className="mx-auto w-full max-w-md space-y-4">
             <div className="flex items-center justify-between gap-2">
               <RasoraLogo size="sm" />
               <Link
@@ -198,7 +155,7 @@ export default function AuthScreen({
 
             {mode === "login" && (
               <>
-                <form noValidate onSubmit={handleLoginSubmit} className="space-y-3.5">
+                <form noValidate onSubmit={handleLoginSubmit} className="space-y-3">
                   <div className="relative flex items-center">
                     <Mail className="absolute left-4 h-4 w-4 text-slate-500" />
                     <input
@@ -209,7 +166,7 @@ export default function AuthScreen({
                       onChange={(e) => setEmail(e.target.value)}
                       aria-label="Email đăng nhập"
                       placeholder="Email đăng nhập"
-                      className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-11 pr-4 text-xs font-medium text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                      className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-11 pr-4 text-xs font-medium text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
                     />
                   </div>
 
@@ -223,7 +180,7 @@ export default function AuthScreen({
                       onChange={(e) => setPassword(e.target.value)}
                       aria-label="Mật khẩu"
                       placeholder="Mật khẩu"
-                      className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-11 pr-11 text-xs font-medium text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                      className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-11 pr-11 text-xs font-medium text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
                     />
                     <button
                       type="button"
@@ -297,7 +254,7 @@ export default function AuthScreen({
             )}
 
             {mode === "register" && (
-              <form noValidate onSubmit={handleRegisterSubmit} className="space-y-3 text-xs">
+              <form noValidate onSubmit={handleRegisterSubmit} className="space-y-2.5 text-xs">
                 <div className="relative flex items-center">
                   <User className="absolute left-3.5 h-4 w-4 text-slate-500" />
                   <input
@@ -308,7 +265,7 @@ export default function AuthScreen({
                     onChange={(e) => setFullName(e.target.value)}
                     aria-label="Họ và tên"
                     placeholder="Họ và tên *"
-                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -322,7 +279,7 @@ export default function AuthScreen({
                     onChange={(e) => setEmail(e.target.value)}
                     aria-label="Email"
                     placeholder="Email *"
-                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -335,7 +292,7 @@ export default function AuthScreen({
                     onChange={(e) => setPhone(e.target.value)}
                     aria-label="Số điện thoại (tùy chọn)"
                     placeholder="Số điện thoại (tùy chọn, VD: 0912345678)"
-                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -350,7 +307,7 @@ export default function AuthScreen({
                     onChange={(e) => setPassword(e.target.value)}
                     aria-label="Mật khẩu"
                     placeholder={`Mật khẩu (tối thiểu ${MIN_PASSWORD_CHARS} ký tự) *`}
-                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-10 pr-10 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-10 pr-10 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
                   />
                   <button
                     type="button"

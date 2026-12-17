@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/common/Modal";
 import GoogleIcon from "@/components/common/GoogleIcon";
+import { RasoraLogoMark } from "@/components/common/RasoraLogo";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { useAccountSecurity } from "../hooks/useAccountSecurity";
 import { useOtpVerification } from "../hooks/useOtpVerification";
@@ -148,8 +149,12 @@ export function AccountSecurityModal({ onClose }: { onClose: () => void }) {
                   <GoogleIcon className="h-3.5 w-3.5" />
                 </span>
               ) : (
-                <span className="shrink-0 rounded-full bg-aqua-100 px-2 py-0.5 text-[10px] font-bold text-aqua-800">
-                  Nội bộ
+                <span
+                  title="Tài khoản RASora"
+                  aria-label="Tài khoản RASora"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-aqua-line bg-white shadow-2xs"
+                >
+                  <RasoraLogoMark size={16} animated={false} />
                 </span>
               )}
             </div>

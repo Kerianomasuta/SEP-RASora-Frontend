@@ -28,7 +28,7 @@ export default function LoginView() {
 
   if (!hydrated || session) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-aqua-50 text-xs font-semibold text-aqua-800">
+      <div className="flex h-dvh items-center justify-center overflow-hidden bg-aqua-50 text-xs font-semibold text-aqua-800">
         Đang kiểm tra phiên đăng nhập...
       </div>
     );

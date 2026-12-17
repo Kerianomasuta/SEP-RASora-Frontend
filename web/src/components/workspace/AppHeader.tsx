@@ -8,9 +8,9 @@
 
 import React, { useState } from "react";
 import { AppNotification, UserRole, UserSession } from "@/types/ras";
-import RasoraLogo from "@/components/common/RasoraLogo";
+import RasoraLogo, { RasoraLogoMark } from "@/components/common/RasoraLogo";
 import GoogleIcon from "@/components/common/GoogleIcon";
-import { Bell, Inbox, KeyRound, LogOut, X } from "lucide-react";
+import { Bell, Inbox, LogOut, X } from "lucide-react";
 
 interface AppHeaderProps {
   session: UserSession;
@@ -136,7 +136,7 @@ export default function AppHeader({
           {session.authProvider === "google" ? (
             <GoogleIcon className="h-4 w-4 shrink-0" />
           ) : (
-            <KeyRound className="w-3.5 h-3.5 text-aqua-700" />
+            <RasoraLogoMark size={18} animated={false} />
           )}
           <span className="hidden xl:inline">{session.name}</span>
         </button>

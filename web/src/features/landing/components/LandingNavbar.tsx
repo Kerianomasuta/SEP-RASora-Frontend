@@ -2,7 +2,7 @@
 
 /**
  * [UI Component] Thanh điều hướng trang Landing
- * Mục đích: Hiển thị logo, menu cuộn nhanh tới các phần trên trang giới thiệu và nút truy cập vào ứng dụng (hỗ trợ cả desktop và mobile).
+ * Mục đích: Hiển thị logo, menu cuộn nhanh tới các phần trên trang giới thiệu và nút đăng nhập (hỗ trợ cả desktop và mobile).
  */
 
 
@@ -68,13 +68,7 @@ export default function LandingNavbar() {
             href="/login"
             className="rounded-lg px-3.5 py-2 text-sm font-semibold hover:underline hover:underline-offset-4"
           >
-            Đăng nhập
-          </Link>
-          <Link
-            href="/designer"
-            className="rounded-lg bg-aqua-800 px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-aqua-950"
-          >
-            Mở nền tảng 3D
+            Đăng nhập / Đăng ký
           </Link>
         </div>
 
@@ -113,14 +107,7 @@ export default function LandingNavbar() {
               onClick={() => setMobileOpen(false)}
               className="rounded-lg border border-aqua-700 px-4 py-2.5 text-center text-sm font-semibold text-aqua-700"
             >
-              Đăng nhập tài khoản
-            </Link>
-            <Link
-              href="/designer"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg bg-aqua-300 px-4 py-2.5 text-center text-sm font-semibold text-aqua-950"
-            >
-              Mở nền tảng thiết kế 3D
+              Đăng nhập / Đăng ký
             </Link>
           </div>
         </div>

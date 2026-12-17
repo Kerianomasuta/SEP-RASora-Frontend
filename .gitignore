@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # Local AI agent skills
 .agents/
 skills-lock.json
+
+# Local VS Code / IDE settings
+.vscode/
