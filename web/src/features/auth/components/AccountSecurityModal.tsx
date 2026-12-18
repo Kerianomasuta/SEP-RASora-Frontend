@@ -55,6 +55,7 @@ export function AccountSecurityModal({ onClose }: { onClose: () => void }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetEmail, setResetEmail] = useState(session?.email ?? "");
 
   useEffect(() => {
     if (session) {
@@ -439,7 +440,14 @@ export function AccountSecurityModal({ onClose }: { onClose: () => void }) {
 
         {/* TAB 3: Forgot Password via Email Link (POST /api/v1/mail/send-forgot-password-mail) */}
         {!isGoogle && tab === "reset-link" && (
-          <div className="space-y-3 rounded-2xl border border-aqua-line bg-aqua-50/50 p-4">
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void security.requestForgotPasswordMail(resetEmail);
+            }}
+            className="space-y-3 rounded-2xl border border-aqua-line bg-aqua-50/50 p-4"
+          >
             <div className="flex items-center gap-1.5 font-extrabold text-aqua-950">
               <KeyRound className="h-4 w-4 text-aqua-700" />
               Quên mật khẩu
@@ -448,10 +456,22 @@ export function AccountSecurityModal({ onClose }: { onClose: () => void }) {
               Gửi liên kết đặt lại mật khẩu dùng 1 lần (hiệu lực 15 phút) tới
               email của bạn để tạo mật khẩu mới mà không cần nhập mật khẩu cũ.
             </p>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-aqua-950">
+                Email nhận liên kết đặt lại mật khẩu
+              </label>
+              <input
+                type="email"
+                required
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="VD: khachhang@gmail.com"
+                className="w-full rounded-xl border border-aqua-line bg-white px-3.5 py-2 text-aqua-950 focus:border-aqua-600 focus:outline-none"
+              />
+            </div>
             <button
-              type="button"
+              type="submit"
               disabled={security.isSubmitting}
-              onClick={() => void security.requestForgotPasswordMail()}
               className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-aqua-800 py-2.5 font-bold text-white transition hover:bg-aqua-950 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {security.isSubmitting && (
@@ -459,7 +479,7 @@ export function AccountSecurityModal({ onClose }: { onClose: () => void }) {
               )}
               Gửi email đặt lại mật khẩu
             </button>
-          </div>
+          </form>
         )}
       </div>
     </Modal>

@@ -2,7 +2,7 @@
 
 /**
  * [UI Component] Màn hình đặt lại mật khẩu từ liên kết email (/reset-password?uuid=...)
- * Mục đích: Đọc UUID v4 từ query string, kiểm tra phiên đăng nhập và mật khẩu mới (8 ký tự – 72 byte), sau đó gọi PATCH /api/v1/auth/forgot-password.
+ * Mục đích: Đọc UUID v4 từ liên kết email, kiểm tra mật khẩu mới (8 ký tự – 72 byte) và gọi PATCH /api/v1/auth/forgot-password không yêu cầu đăng nhập trước.
  */
 
 import React, { useState } from "react";
@@ -16,6 +16,8 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
   Loader2,
   Lock,
@@ -24,7 +26,7 @@ import {
 export default function ResetPasswordView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { hydrated, session, notifyError } = useWorkspace();
+  const { notifyError } = useWorkspace();
   const security = useAccountSecurity();
 
   const uuid = searchParams.get("uuid")?.trim() ?? "";
@@ -32,10 +34,16 @@ export default function ResetPasswordView() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [completed, setCompleted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newPassword) {
+      notifyError("Vui lòng nhập mật khẩu mới.");
+      return;
+    }
     if (newPassword !== confirmPassword) {
       notifyError("Mật khẩu xác nhận không khớp.");
       return;
@@ -47,8 +55,8 @@ export default function ResetPasswordView() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-aqua-50 p-6 text-aqua-950">
-      <div className="ras-card w-full max-w-md space-y-5 rounded-3xl p-7">
+    <div className="flex min-h-dvh items-center justify-center bg-aqua-50 p-4 text-aqua-950 sm:p-6">
+      <div className="ras-card w-full max-w-md space-y-5 rounded-3xl p-6 sm:p-7">
         <div className="flex items-center justify-between">
           <RasoraLogo size="sm" />
           <Link
@@ -64,18 +72,18 @@ export default function ResetPasswordView() {
           <h1 className="text-xl font-extrabold text-aqua-950">
             Đặt lại mật khẩu
           </h1>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Nhập mật khẩu mới cho tài khoản RASora của bạn (tối thiểu{" "}
-            {MIN_PASSWORD_CHARS} ký tự, tối đa 72 byte).
-          </p>
         </div>
 
         {!validUuid ? (
           <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
             <div className="flex items-center gap-2 font-bold">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              Liên kết đặt lại mật khẩu không hợp lệ hoặc thiếu mã UUID.
+              Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.
             </div>
+            <p className="text-red-700/90">
+              Vui lòng quay lại trang đăng nhập và yêu cầu gửi lại liên kết mới
+              qua email.
+            </p>
             <Link
               href="/login"
               className="inline-flex items-center gap-1 font-bold text-aqua-800 hover:underline"
@@ -95,32 +103,12 @@ export default function ResetPasswordView() {
               Đăng nhập bằng mật khẩu mới
             </button>
           </div>
-        ) : !hydrated ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-xs text-aqua-800">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Đang kiểm tra phiên đăng nhập...
-          </div>
-        ) : !session ? (
-          <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
-            <p className="font-bold">Cần phiên đăng nhập để xác nhận liên kết</p>
-            <p className="leading-relaxed">
-              API <code className="rounded bg-white px-1 py-0.5">PATCH /api/v1/auth/forgot-password</code>{" "}
-              hiện yêu cầu cookie <code className="rounded bg-white px-1 py-0.5">accessToken</code>.
-              Hãy đăng nhập trước rồi mở lại đường link này.
-            </p>
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center rounded-full bg-aqua-300 px-4 py-2 font-extrabold text-aqua-950 hover:bg-aqua-400"
-            >
-              Đi tới trang Đăng nhập
-            </Link>
-          </div>
         ) : (
-          <form noValidate onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+          <form noValidate onSubmit={handleSubmit} className="space-y-3 text-xs">
             <div className="relative flex items-center">
               <Lock className="absolute left-3.5 h-4 w-4 text-slate-500" />
               <input
-                type="password"
+                type={showNewPassword ? "text" : "password"}
                 required
                 minLength={MIN_PASSWORD_CHARS}
                 autoComplete="new-password"
@@ -128,14 +116,28 @@ export default function ResetPasswordView() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 aria-label="Mật khẩu mới"
                 placeholder="Mật khẩu mới *"
-                className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-10 pr-10 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((v) => !v)}
+                aria-label={
+                  showNewPassword ? "Ẩn mật khẩu mới" : "Hiện mật khẩu mới"
+                }
+                className="absolute right-3.5 cursor-pointer text-slate-500 hover:text-slate-900"
+              >
+                {showNewPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
 
             <div className="relative flex items-center">
               <KeyRound className="absolute left-3.5 h-4 w-4 text-slate-500" />
               <input
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 required
                 minLength={MIN_PASSWORD_CHARS}
                 autoComplete="new-password"
@@ -143,8 +145,24 @@ export default function ResetPasswordView() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 aria-label="Xác nhận mật khẩu mới"
                 placeholder="Nhập lại mật khẩu mới *"
-                className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-3 pl-10 pr-4 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-10 pr-10 text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((v) => !v)}
+                aria-label={
+                  showConfirmPassword
+                    ? "Ẩn mật khẩu xác nhận"
+                    : "Hiện mật khẩu xác nhận"
+                }
+                className="absolute right-3.5 cursor-pointer text-slate-500 hover:text-slate-900"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
 
             <button

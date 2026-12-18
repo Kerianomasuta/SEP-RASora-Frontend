@@ -22,9 +22,9 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Eye,
   EyeOff,
-  Info,
   Loader2,
   Lock,
   Mail,
@@ -36,12 +36,14 @@ interface AuthScreenProps {
   isLoading: boolean;
   onLogin: (payload: LoginRequestDto) => Promise<void>;
   onRegister: (payload: RegisterRequestDto) => Promise<void>;
+  onForgotPassword: (email: string) => Promise<boolean>;
 }
 
 export default function AuthScreen({
   isLoading,
   onLogin,
   onRegister,
+  onForgotPassword,
 }: AuthScreenProps) {
   const { notifyError } = useWorkspace();
   const [mode, setMode] = useState<"login" | "register" | "reset-info">("login");
@@ -51,9 +53,13 @@ export default function AuthScreen({
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [resetMailSent, setResetMailSent] = useState(false);
 
   const switchMode = (next: "login" | "register" | "reset-info") => {
     setMode(next);
+    if (next !== "reset-info") {
+      setResetMailSent(false);
+    }
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -106,6 +112,22 @@ export default function AuthScreen({
     });
   };
 
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) {
+      notifyError("Vui lòng nhập địa chỉ email tài khoản cần đặt lại mật khẩu.");
+      return;
+    }
+    if (!isValidEmail(email)) {
+      notifyError("Địa chỉ email chưa đúng định dạng (ví dụ: ten@gmail.com).");
+      return;
+    }
+    const ok = await onForgotPassword(email.trim());
+    if (ok) {
+      setResetMailSent(true);
+    }
+  };
+
   const handleGoogleSignIn = () => {
     window.location.assign(getGoogleAuthStartUrl());
   };
@@ -149,7 +171,7 @@ export default function AuthScreen({
                   ? "Hệ thống tự nhận diện vai trò tài khoản sau khi xác thực."
                   : mode === "register"
                     ? `Nhập thông tin để đăng ký tài khoản mới (mật khẩu tối thiểu ${MIN_PASSWORD_CHARS} ký tự).`
-                    : "Hướng dẫn đặt lại mật khẩu theo cấu hình API hiện tại."}
+                    : "Nhập email tài khoản để nhận liên kết đặt lại mật khẩu."}
               </p>
             </div>
 
@@ -354,37 +376,71 @@ export default function AuthScreen({
             )}
 
             {mode === "reset-info" && (
-              <div className="space-y-4 text-xs">
-                <div className="flex items-start gap-2.5 rounded-2xl border border-aqua-line bg-aqua-50 p-4 leading-relaxed text-aqua-950">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-aqua-700" />
-                  <div className="space-y-1.5">
-                    <p className="font-bold">
-                      API đặt lại mật khẩu hiện yêu cầu phiên đã đăng nhập
-                    </p>
-                    <p className="text-slate-600">
-                      Backend đang bảo vệ cả{" "}
-                      <code className="rounded bg-white px-1 py-0.5 text-[11px]">
-                        send-forgot-password-mail
-                      </code>{" "}
-                      và{" "}
-                      <code className="rounded bg-white px-1 py-0.5 text-[11px]">
-                        forgot-password
-                      </code>{" "}
-                      bằng cookie <code className="rounded bg-white px-1 py-0.5 text-[11px]">accessToken</code>. Sau khi đăng nhập, bạn có thể mở mục{" "}
-                      <strong>Tài khoản → Quên mật khẩu</strong> để nhận liên
-                      kết đặt lại mật khẩu.
-                    </p>
+              <form
+                noValidate
+                onSubmit={handleForgotSubmit}
+                className="space-y-3 text-xs"
+              >
+                {resetMailSent && (
+                  <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>
+                      Đã gửi liên kết đặt lại mật khẩu tới{" "}
+                      <strong>{email.trim()}</strong>. Hãy kiểm tra hộp thư (kể
+                      cả mục Spam) và mở liên kết trong email.
+                    </span>
                   </div>
+                )}
+
+                <div className="relative flex items-center">
+                  <Mail className="absolute left-4 h-4 w-4 text-slate-500" />
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (resetMailSent) setResetMailSent(false);
+                    }}
+                    aria-label="Email khôi phục mật khẩu"
+                    placeholder="Nhập email tài khoản *"
+                    className="w-full rounded-2xl border border-aqua-line bg-aqua-50 py-2.5 pl-11 pr-4 text-xs font-medium text-aqua-950 focus:border-aqua-600 focus:bg-white focus:outline-none"
+                  />
                 </div>
 
                 <button
-                  type="button"
-                  onClick={() => switchMode("login")}
-                  className="w-full cursor-pointer rounded-full bg-aqua-300 py-2.5 font-bold text-aqua-950 transition hover:bg-aqua-400"
+                  type="submit"
+                  disabled={isLoading}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-aqua-300 py-3 font-bold text-aqua-950 shadow-sm transition hover:bg-aqua-400 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  ← Quay lại Đăng nhập
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Đang gửi liên kết...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {resetMailSent
+                          ? "Gửi lại liên kết đặt lại mật khẩu"
+                          : "Gửi liên kết đặt lại mật khẩu"}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
-              </div>
+
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => switchMode("login")}
+                    className="cursor-pointer font-bold text-aqua-700 hover:underline"
+                  >
+                    ← Quay lại Đăng nhập
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         </div>

@@ -18,7 +18,7 @@ import AuthScreen from "./AuthScreen";
 export default function LoginView() {
   const router = useRouter();
   const { hydrated, session } = useWorkspace();
-  const { isLoading, login, register } = useAuthActions();
+  const { isLoading, login, register, requestForgotPassword } = useAuthActions();
 
   useEffect(() => {
     if (hydrated && session) {
@@ -53,6 +53,7 @@ export default function LoginView() {
       isLoading={isLoading}
       onLogin={handleLogin}
       onRegister={handleRegister}
+      onForgotPassword={requestForgotPassword}
     />
   );
 }
