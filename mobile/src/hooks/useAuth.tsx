@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { LoginPayload, RegisterPayload, UserSession } from "../models";
 import { setMobileSessionExpiredHandler } from "../services/api";
 import { authService } from "../services/authService";
@@ -11,7 +11,7 @@ interface AuthContextValue {
   login: (payload: LoginPayload) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -19,6 +19,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<UserSession | null>(null);
   const [isHydrating, setIsHydrating] = useState(true);
+  const isLoggingOutRef = useRef(false);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -73,8 +74,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(next);
   }, []);
 
-  const logout = useCallback(() => {
-    setSession(null);
+  const logout = useCallback(async () => {
+    if (isLoggingOutRef.current) return;
+    isLoggingOutRef.current = true;
+    try {
+      await authService.logout();
+    } finally {
+      setSession(null);
+      isLoggingOutRef.current = false;
+    }
   }, []);
 
   return (

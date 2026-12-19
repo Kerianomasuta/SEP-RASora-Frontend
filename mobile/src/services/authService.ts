@@ -131,4 +131,26 @@ export const authService = {
       isSmsVerified: true,
     };
   },
+
+  async logout(): Promise<void> {
+    if (!hasMobileRemoteApi()) {
+      return;
+    }
+
+    try {
+      const { accessToken, refreshToken } = await getStoredTokens();
+      const jwtUser = accessToken ? decodeAccessTokenPayload(accessToken) : null;
+      const needsRefresh = !jwtUser || isAccessTokenExpired(jwtUser);
+
+      if (needsRefresh && refreshToken) {
+        await mobileApiClient.refreshSession();
+      }
+
+      await authApi.logoutCurrentDevice();
+    } catch {
+      // Luôn dọn dẹp token cục bộ ở khối finally dù thu hồi server thất bại
+    } finally {
+      await clearStoredTokens();
+    }
+  },
 };
