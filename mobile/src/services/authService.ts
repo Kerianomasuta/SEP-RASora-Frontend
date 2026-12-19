@@ -1,14 +1,50 @@
+import {
+  decodeAccessTokenPayload,
+  isAccessTokenExpired,
+  mapBackendRoleToUserRole,
+  type ServerSessionUserDto,
+} from "@shared";
 import type { LoginPayload, RegisterPayload, UserSession } from "../models";
+import { authApi, hasMobileRemoteApi, mobileApiClient } from "./api";
 import { apiRequest, hasRemoteApi } from "./apiClient";
 import { DEMO_CUSTOMER } from "./mockData";
+import { clearStoredTokens, getStoredTokens } from "./tokenStorage";
+
+function mapJwtUserToSession(
+  user: ServerSessionUserDto,
+  fallbackEmail?: string,
+): UserSession {
+  return {
+    id: user.userId,
+    name: user.fullName,
+    email: user.email ?? fallbackEmail ?? "",
+    phone: user.phone ?? "",
+    address: "",
+    role: mapBackendRoleToUserRole(user.role),
+    authProvider: "local",
+    isEmailVerified: true,
+    isSmsVerified: Boolean(user.phone),
+  };
+}
 
 export const authService = {
   async login(payload: LoginPayload): Promise<UserSession> {
-    if (hasRemoteApi()) {
-      return apiRequest<UserSession>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify(payload),
+    if (hasMobileRemoteApi()) {
+      const normalizedEmail = payload.email.trim();
+      await authApi.loginAccount({
+        email: normalizedEmail,
+        password: payload.password,
       });
+
+      const { accessToken } = await getStoredTokens();
+      const jwtUser = accessToken ? decodeAccessTokenPayload(accessToken) : null;
+      if (!jwtUser) {
+        throw new Error(
+          "Đăng nhập thành công nhưng không đọc được phiên xác thực. Vui lòng thử lại.",
+        );
+      }
+
+      return mapJwtUserToSession(jwtUser, normalizedEmail.toLowerCase());
     }
 
     const email = payload.email.trim();
@@ -24,6 +60,48 @@ export const authService = {
       isEmailVerified: true,
       isSmsVerified: true,
     };
+  },
+
+  async restoreSession(): Promise<UserSession | null> {
+    if (!hasMobileRemoteApi()) {
+      return null;
+    }
+
+    try {
+      const { accessToken, refreshToken } = await getStoredTokens();
+      let jwtUser = accessToken ? decodeAccessTokenPayload(accessToken) : null;
+
+      if (jwtUser && !isAccessTokenExpired(jwtUser)) {
+        return mapJwtUserToSession(jwtUser);
+      }
+
+      if (!refreshToken) {
+        if (accessToken) {
+          await clearStoredTokens();
+        }
+        return null;
+      }
+
+      const refreshed = await mobileApiClient.refreshSession();
+      if (!refreshed) {
+        await clearStoredTokens();
+        return null;
+      }
+
+      const nextTokens = await getStoredTokens();
+      jwtUser = nextTokens.accessToken
+        ? decodeAccessTokenPayload(nextTokens.accessToken)
+        : null;
+      if (!jwtUser || isAccessTokenExpired(jwtUser)) {
+        await clearStoredTokens();
+        return null;
+      }
+
+      return mapJwtUserToSession(jwtUser);
+    } catch {
+      await clearStoredTokens();
+      return null;
+    }
   },
 
   async loginWithGoogle(): Promise<UserSession> {

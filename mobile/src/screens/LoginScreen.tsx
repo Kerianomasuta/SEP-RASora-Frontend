@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -36,6 +37,7 @@ import { RasoraCard, RasoraGlassSurface } from "../components/RasoraCard";
 import { RasoraLogo } from "../components/RasoraLogo";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
+import { getApiErrorMessage } from "../services/api";
 import { DEMO_CUSTOMER } from "../services/mockData";
 import { commonStyles } from "../styles/commonStyles";
 import { RasoraColors, RasoraRadius, RasoraShadows } from "../styles/tokens";
@@ -51,6 +53,7 @@ export function LoginScreen() {
   const [password, setPassword] = useState("Password@123");
   const [obscurePassword, setObscurePassword] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Register state
   const [name, setName] = useState("Trần Minh Quân");
@@ -72,6 +75,7 @@ export function LoginScreen() {
   };
 
   const handleLogin = async () => {
+    if (isSubmitting) return;
     const trimmedEmail = email.trim();
     if (!isValidEmail(trimmedEmail)) {
       setErrorMessage("Email chưa đúng định dạng. Vui lòng kiểm tra lại.");
@@ -81,8 +85,28 @@ export function LoginScreen() {
       setErrorMessage("Vui lòng nhập mật khẩu để tiếp tục.");
       return;
     }
+    setIsSubmitting(true);
     setErrorMessage(null);
-    await login({ email: trimmedEmail, password });
+    try {
+      await login({ email: trimmedEmail, password });
+    } catch (err) {
+      setErrorMessage(getApiErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setErrorMessage(getApiErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleRegister = async () => {
@@ -235,6 +259,7 @@ export function LoginScreen() {
 
                   {/* Demo Preset Banner */}
                   <Pressable
+                    disabled={isSubmitting}
                     onPress={() => {
                       setEmail(DEMO_CUSTOMER.email);
                       setPassword("Password@123");
@@ -255,6 +280,7 @@ export function LoginScreen() {
                     <TextInput
                       value={email}
                       onChangeText={setEmail}
+                      editable={!isSubmitting}
                       keyboardType="email-address"
                       autoCapitalize="none"
                       placeholder="name@rasora.vn"
@@ -265,7 +291,10 @@ export function LoginScreen() {
 
                   <View style={styles.passwordHeaderRow}>
                     <Text style={commonStyles.inputLabel}>Mật khẩu</Text>
-                    <Pressable onPress={() => switchMode("forgotPassword")}>
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => switchMode("forgotPassword")}
+                    >
                       <Text style={styles.linkText}>Quên mật khẩu?</Text>
                     </Pressable>
                   </View>
@@ -274,6 +303,7 @@ export function LoginScreen() {
                     <TextInput
                       value={password}
                       onChangeText={setPassword}
+                      editable={!isSubmitting}
                       secureTextEntry={obscurePassword}
                       onSubmitEditing={handleLogin}
                       placeholder="Nhập mật khẩu"
@@ -281,6 +311,7 @@ export function LoginScreen() {
                       style={commonStyles.textInput}
                     />
                     <Pressable
+                      disabled={isSubmitting}
                       onPress={() => setObscurePassword((v) => !v)}
                       hitSlop={8}
                     >
@@ -293,13 +324,32 @@ export function LoginScreen() {
                   </View>
 
                   <Pressable
+                    disabled={isSubmitting}
                     onPress={handleLogin}
-                    style={[commonStyles.primaryButton, styles.submitGap]}
+                    style={[
+                      commonStyles.primaryButton,
+                      isSubmitting && commonStyles.primaryButtonDisabled,
+                      styles.submitGap,
+                    ]}
                   >
-                    <ArrowRight size={18} color={RasoraColors.textPrimary} />
-                    <Text style={commonStyles.primaryButtonText}>
-                      Đăng nhập xem bản vẽ
-                    </Text>
+                    {isSubmitting ? (
+                      <>
+                        <ActivityIndicator
+                          size="small"
+                          color={RasoraColors.textPrimary}
+                        />
+                        <Text style={commonStyles.primaryButtonText}>
+                          Đang đăng nhập...
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowRight size={18} color={RasoraColors.textPrimary} />
+                        <Text style={commonStyles.primaryButtonText}>
+                          Đăng nhập xem bản vẽ
+                        </Text>
+                      </>
+                    )}
                   </Pressable>
 
                   <View style={styles.orRow}>
@@ -308,7 +358,11 @@ export function LoginScreen() {
                     <View style={[commonStyles.divider, styles.flex]} />
                   </View>
 
-                  <Pressable onPress={loginWithGoogle} style={styles.googleButton}>
+                  <Pressable
+                    disabled={isSubmitting}
+                    onPress={handleGoogleLogin}
+                    style={styles.googleButton}
+                  >
                     <GoogleMark />
                     <Text style={styles.googleButtonText}>
                       Đăng nhập với Google (OAuth2)
@@ -320,7 +374,10 @@ export function LoginScreen() {
                     <Text style={commonStyles.mutedText}>
                       Chưa có tài khoản khách hàng?
                     </Text>
-                    <Pressable onPress={() => switchMode("register")}>
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => switchMode("register")}
+                    >
                       <Text style={styles.linkText}>Đăng ký ngay</Text>
                     </Pressable>
                   </View>
