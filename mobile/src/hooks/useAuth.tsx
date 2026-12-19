@@ -1,9 +1,13 @@
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { LoginPayload, RegisterPayload, UserSession } from "../models";
+import { setMobileSessionExpiredHandler } from "../services/api";
 import { authService } from "../services/authService";
+import { clearStoredTokens } from "../services/tokenStorage";
+import { useToast } from "./useToast";
 
 interface AuthContextValue {
   session: UserSession | null;
+  isHydrating: boolean;
   login: (payload: LoginPayload) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
@@ -14,6 +18,45 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<UserSession | null>(null);
+  const [isHydrating, setIsHydrating] = useState(true);
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      try {
+        const restored = await authService.restoreSession();
+        if (active) {
+          setSession(restored);
+        }
+      } catch {
+        if (active) {
+          setSession(null);
+        }
+      } finally {
+        if (active) {
+          setIsHydrating(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setMobileSessionExpiredHandler(() => {
+      setSession(null);
+      void clearStoredTokens();
+      showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+    });
+
+    return () => {
+      setMobileSessionExpiredHandler(null);
+    };
+  }, [showToast]);
 
   const login = useCallback(async (payload: LoginPayload) => {
     const next = await authService.login(payload);
@@ -35,7 +78,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, login, loginWithGoogle, register, logout }}>
+    <AuthContext.Provider
+      value={{ session, isHydrating, login, loginWithGoogle, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
