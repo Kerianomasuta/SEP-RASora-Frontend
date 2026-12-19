@@ -22,6 +22,7 @@ import type {
 } from "../types";
 import {
   isValidBackendPhone,
+  isValidEmail,
   isValidUuidV4,
   normalizePhoneForBackend,
   validateNewPassword,
@@ -118,25 +119,33 @@ export function useAccountSecurity() {
     [clearLocalSession, notifySuccess, notifyError],
   );
 
-  const requestForgotPasswordMail = useCallback(async (): Promise<boolean> => {
-    setIsSubmitting(true);
-    try {
-      const res = await sendForgotPasswordEmail();
-      const mins = Math.max(1, Math.round((res.expiresIn || 900) / 60));
-      pushNotif(
-        "Nodemailer",
-        `Đã gửi liên kết đặt lại mật khẩu tới email của bạn (hiệu lực ${mins} phút, dùng 1 lần).`,
-      );
-      return true;
-    } catch (err) {
-      notifyError(
-        getApiErrorMessage(err, "Không thể gửi email đặt lại mật khẩu."),
-      );
-      return false;
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [pushNotif, notifyError]);
+  const requestForgotPasswordMail = useCallback(
+    async (email: string): Promise<boolean> => {
+      const trimmedEmail = email.trim().toLowerCase();
+      if (!trimmedEmail || !isValidEmail(trimmedEmail)) {
+        notifyError("Vui lòng nhập địa chỉ email hợp lệ để nhận liên kết đặt lại mật khẩu.");
+        return false;
+      }
+      setIsSubmitting(true);
+      try {
+        const res = await sendForgotPasswordEmail({ email: trimmedEmail });
+        const mins = Math.max(1, Math.round((res.expiresIn || 900) / 60));
+        pushNotif(
+          "Nodemailer",
+          `Nếu tài khoản hợp lệ, liên kết đặt lại mật khẩu sẽ được gửi tới ${trimmedEmail} (hiệu lực ${mins} phút, dùng 1 lần).`,
+        );
+        return true;
+      } catch (err) {
+        notifyError(
+          getApiErrorMessage(err, "Không thể gửi email đặt lại mật khẩu."),
+        );
+        return false;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [pushNotif, notifyError],
+  );
 
   const submitForgotPassword = useCallback(
     async (payload: ForgotPasswordRequestDto): Promise<boolean> => {

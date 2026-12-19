@@ -14,6 +14,7 @@ import {
   loginAccount,
   registerAccount,
 } from "../api/auth.api";
+import { sendForgotPasswordEmail } from "../api/mail.api";
 import type {
   GoogleCallbackParams,
   LoginRequestDto,
@@ -129,6 +130,33 @@ export function useAuthActions() {
     [syncSessionFromBackend, notifySuccess, notifyError],
   );
 
+  const requestForgotPassword = useCallback(
+    async (email: string): Promise<boolean> => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await sendForgotPasswordEmail({ email });
+        const mins = Math.max(1, Math.round((res.expiresIn || 900) / 60));
+        notifySuccess(
+          `Nếu tài khoản hợp lệ, liên kết đặt lại mật khẩu sẽ được gửi tới email của bạn (hiệu lực ${mins} phút).`,
+          5000,
+        );
+        return true;
+      } catch (err) {
+        const msg = getApiErrorMessage(
+          err,
+          "Không thể gửi email đặt lại mật khẩu.",
+        );
+        setError(msg);
+        notifyError(msg);
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [notifySuccess, notifyError],
+  );
+
   return {
     isLoading,
     error,
@@ -136,5 +164,6 @@ export function useAuthActions() {
     login,
     register,
     completeGoogleCallback,
+    requestForgotPassword,
   };
 }

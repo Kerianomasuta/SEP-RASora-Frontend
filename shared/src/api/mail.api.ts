@@ -6,6 +6,7 @@
 import type { ApiClient } from "./client";
 import { API_ENDPOINTS } from "./endpoints";
 import type {
+  SendForgotPasswordMailRequestDto,
   SendForgotPasswordMailResponseDto,
   SendOtpResponseDto,
   VerifyOtpRequestDto,
@@ -34,12 +35,16 @@ export function createMailApi(client: ApiClient) {
     },
 
     sendForgotPasswordEmail(
+      payload: SendForgotPasswordMailRequestDto,
       signal?: AbortSignal,
     ): Promise<SendForgotPasswordMailResponseDto> {
       return client.post<SendForgotPasswordMailResponseDto>(
         API_ENDPOINTS.mail.sendForgotPasswordMail,
-        undefined,
-        { signal },
+        { email: payload.email.trim().toLowerCase() },
+        {
+          signal,
+          skipAuthRefresh: true,
+        },
       );
     },
   };

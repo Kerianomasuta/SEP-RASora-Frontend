@@ -64,8 +64,13 @@ export interface VerifyOtpResponseDto {
   expiresIn: number;
 }
 
+export interface SendForgotPasswordMailRequestDto {
+  email: string;
+}
+
 export interface SendForgotPasswordMailResponseDto {
-  sent: boolean;
+  message?: string;
+  sent?: boolean;
   expiresIn: number;
 }
 

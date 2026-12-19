@@ -119,6 +119,11 @@ const EXACT_ERROR_VI_MAP: Record<string, string> = {
     "Mật khẩu mới phải khác mật khẩu hiện tại.",
   "only local accounts can change passwords":
     "Tài khoản Google không thể đổi mật khẩu nội bộ.",
+  "please sign in with google to access this account":
+    "Tài khoản này đăng nhập bằng Google. Vui lòng dùng nút Đăng nhập bằng Google.",
+  "invalid email address": "Địa chỉ email không hợp lệ.",
+  "could not look up password reset account":
+    "Không thể kiểm tra tài khoản đặt lại mật khẩu lúc này. Vui lòng thử lại sau.",
   "invalid or expired password reset link":
     "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
   "password reset url is not configured":

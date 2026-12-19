@@ -97,7 +97,7 @@ export function createAuthApi(client: ApiClient) {
           uuid: payload.uuid.trim(),
           newPassword: payload.newPassword,
         },
-        { signal },
+        { signal, skipAuthRefresh: true },
       );
     },
 
