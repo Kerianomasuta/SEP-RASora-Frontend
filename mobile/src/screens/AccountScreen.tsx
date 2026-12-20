@@ -1,12 +1,22 @@
-import React from "react";
+/**
+ * [UI Screen] Màn hình tài khoản, bảo mật & thông báo người dùng RASora Mobile
+ * Mục đích: Hiển thị hồ sơ phiên đăng nhập, cho phép cập nhật hồ sơ có xác thực OTP Email, xem thông báo thời gian thực và đăng xuất.
+ */
+import React, { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   CheckCircle2,
+  ChevronRight,
   LogOut,
   MapPin,
   Phone,
   ShieldCheck,
+  UserCog,
 } from "lucide-react-native";
+import {
+  AccountSecurityModal,
+  type ProfileUpdateResult,
+} from "../components/AccountSecurityModal";
 import { RasoraCard } from "../components/RasoraCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
@@ -14,12 +24,43 @@ import { useCustomerWorkspace } from "../hooks/useCustomerWorkspace";
 import { commonStyles } from "../styles/commonStyles";
 import { RasoraColors, RasoraRadius } from "../styles/tokens";
 
+// TODO: Gọi GET /api/v1/auth/me khi Backend bổ sung endpoint lấy hồ sơ người dùng hiện tại.
+
+interface LocalProfileOverride {
+  fullName: string;
+  phone: string;
+}
+
 export function AccountScreen() {
   const { session, logout } = useAuth();
   const { notifications } = useCustomerWorkspace();
+  const [securityModalVisible, setSecurityModalVisible] = useState(false);
+  const [profileOverrides, setProfileOverrides] = useState<
+    Record<string, LocalProfileOverride>
+  >({});
+
+  const sessionKey = session ? `${session.id}:${session.email}` : "";
+  const activeOverride = sessionKey ? profileOverrides[sessionKey] : undefined;
+
+  const handleProfileUpdated = useCallback(
+    (updated: ProfileUpdateResult) => {
+      if (!sessionKey) return;
+      setProfileOverrides((prev) => ({
+        ...prev,
+        [sessionKey]: {
+          fullName: updated.fullName,
+          phone: updated.phone,
+        },
+      }));
+    },
+    [sessionKey]
+  );
 
   if (!session) return null;
-  const initialLetter = session.name.trim().charAt(0).toUpperCase() || "K";
+
+  const displayName = activeOverride?.fullName ?? session.name;
+  const displayPhone = activeOverride?.phone ?? session.phone;
+  const initialLetter = displayName.trim().charAt(0).toUpperCase() || "K";
 
   return (
     <View style={commonStyles.screenContainer}>
@@ -33,7 +74,7 @@ export function AccountScreen() {
               <Text style={styles.avatarText}>{initialLetter}</Text>
             </View>
             <View style={styles.profileInfo}>
-              <Text style={styles.name}>{session.name}</Text>
+              <Text style={styles.name}>{displayName}</Text>
               <Text style={commonStyles.mutedText}>{session.email}</Text>
             </View>
           </View>
@@ -62,7 +103,7 @@ export function AccountScreen() {
           <InfoLine
             icon={<Phone size={17} color={RasoraColors.brandPrimary} />}
             label="Số điện thoại"
-            value={session.phone}
+            value={displayPhone || "Chưa cập nhật"}
           />
           <View style={styles.infoSpacer} />
           <InfoLine
@@ -70,6 +111,27 @@ export function AccountScreen() {
             label="Địa chỉ trang trại"
             value={session.address}
           />
+        </RasoraCard>
+
+        <Text style={styles.sectionTitle}>Bảo mật & Hồ sơ tài khoản</Text>
+
+        <RasoraCard padding={12}>
+          <Pressable
+            onPress={() => setSecurityModalVisible(true)}
+            style={styles.securityActionRow}
+            accessibilityLabel="Mở hộp thoại cập nhật hồ sơ tài khoản"
+          >
+            <View style={styles.securityActionIcon}>
+              <UserCog size={18} color={RasoraColors.brandPrimary} />
+            </View>
+            <View style={styles.securityActionCopy}>
+              <Text style={styles.securityActionTitle}>Cập nhật hồ sơ</Text>
+              <Text style={styles.securityActionSubtitle}>
+                Chỉnh sửa họ tên và số điện thoại (yêu cầu xác thực OTP Email)
+              </Text>
+            </View>
+            <ChevronRight size={18} color={RasoraColors.textMuted} />
+          </Pressable>
         </RasoraCard>
 
         <Text style={styles.sectionTitle}>Thông báo thời gian thực</Text>
@@ -93,6 +155,17 @@ export function AccountScreen() {
           <Text style={styles.logoutText}>Đăng xuất khỏi tài khoản</Text>
         </Pressable>
       </ScrollView>
+
+      <AccountSecurityModal
+        visible={securityModalVisible}
+        initialTab="profile"
+        profileName={displayName}
+        profileEmail={session.email}
+        profilePhone={displayPhone}
+        authProvider={session.authProvider}
+        onProfileUpdated={handleProfileUpdated}
+        onClose={() => setSecurityModalVisible(false)}
+      />
     </View>
   );
 }
@@ -190,6 +263,37 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: RasoraColors.textPrimary,
     letterSpacing: 0,
+  },
+  securityActionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 48,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  securityActionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: RasoraColors.brandMintSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  securityActionCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  securityActionTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: RasoraColors.textPrimary,
+    letterSpacing: 0,
+  },
+  securityActionSubtitle: {
+    fontSize: 12,
+    lineHeight: 16.5,
+    color: RasoraColors.textMuted,
   },
   notifList: {
     gap: 8,
