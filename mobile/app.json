@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "RASora Mobile",
+    "slug": "rasora-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./src/assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./src/assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F2FAFA"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.rasora.mobile"
+    },
+    "android": {
+      "package": "vn.rasora.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#DDF2F3",
+        "foregroundImage": "./src/assets/android-icon-foreground.png",
+        "backgroundImage": "./src/assets/android-icon-background.png",
+        "monochromeImage": "./src/assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./src/assets/favicon.png"
+    }
+  }
+}
