@@ -2,6 +2,7 @@ import {
   decodeAccessTokenPayload,
   isAccessTokenExpired,
   mapBackendRoleToUserRole,
+  normalizePhoneForBackend,
   type ServerSessionUserDto,
 } from "@shared";
 import type { LoginPayload, RegisterPayload, UserSession } from "../models";
@@ -25,6 +26,18 @@ function mapJwtUserToSession(
     isEmailVerified: true,
     isSmsVerified: Boolean(user.phone),
   };
+}
+
+export class PostRegisterLoginError extends Error {
+  readonly email: string;
+  readonly causeError: unknown;
+
+  constructor(email: string, causeError: unknown) {
+    super("Đăng ký thành công nhưng tự động đăng nhập thất bại.");
+    this.name = "PostRegisterLoginError";
+    this.email = email;
+    this.causeError = causeError;
+  }
 }
 
 export const authService = {
@@ -112,23 +125,47 @@ export const authService = {
   },
 
   async register(payload: RegisterPayload): Promise<UserSession> {
-    if (hasRemoteApi()) {
-      return apiRequest<UserSession>("/auth/register", {
-        method: "POST",
-        body: JSON.stringify(payload),
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    const trimmedFullName = payload.fullName.trim();
+    const normalizedPhone = payload.phone?.trim()
+      ? normalizePhoneForBackend(payload.phone)
+      : undefined;
+
+    if (hasMobileRemoteApi()) {
+      await authApi.registerAccount({
+        email: normalizedEmail,
+        password: payload.password,
+        fullName: trimmedFullName,
+        ...(normalizedPhone ? { phone: normalizedPhone } : {}),
       });
+
+      try {
+        const session = await authService.login({
+          email: normalizedEmail,
+          password: payload.password,
+        });
+        const resolvedPhone = session.phone || normalizedPhone || "";
+        return {
+          ...session,
+          name: session.name || trimmedFullName,
+          phone: resolvedPhone,
+          isSmsVerified: Boolean(resolvedPhone),
+        };
+      } catch (loginErr) {
+        throw new PostRegisterLoginError(normalizedEmail, loginErr);
+      }
     }
 
     return {
       id: "USR-NEW",
-      name: payload.name.trim(),
-      email: payload.email.trim(),
-      phone: payload.phone.trim(),
-      address: payload.address.trim(),
+      name: trimmedFullName,
+      email: normalizedEmail,
+      phone: normalizedPhone ?? "",
+      address: "",
       role: "customer",
       authProvider: "local",
       isEmailVerified: true,
-      isSmsVerified: true,
+      isSmsVerified: Boolean(normalizedPhone),
     };
   },
 

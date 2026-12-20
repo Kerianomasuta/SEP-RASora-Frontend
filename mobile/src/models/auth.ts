@@ -1,3 +1,5 @@
+import type { RegisterRequestDto } from "@shared";
+
 export type UserRole = "customer" | "designer" | "admin";
 
 export type AuthProviderType = "local" | "google";
@@ -19,10 +21,4 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface RegisterPayload {
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  password: string;
-}
+export type RegisterPayload = RegisterRequestDto;

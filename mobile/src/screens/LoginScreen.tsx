@@ -131,7 +131,7 @@ export function LoginScreen() {
       return;
     }
     setErrorMessage(null);
-    await register({ name, email, phone, address, password });
+    await register({ fullName: name, email, phone, password });
   };
 
   const canSubmitRegister = emailOtpVerified && smsOtpVerified;
