@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as Linking from "expo-linking";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 import {
@@ -21,6 +22,7 @@ import {
   Droplets,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
   Phone,
@@ -39,6 +41,10 @@ import {
 } from "@shared";
 import { RasoraCard, RasoraGlassSurface } from "../components/RasoraCard";
 import { RasoraLogo } from "../components/RasoraLogo";
+import {
+  parseResetPasswordDeepLink,
+  ResetPasswordModal,
+} from "../components/ResetPasswordModal";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
@@ -53,6 +59,9 @@ import { commonStyles } from "../styles/commonStyles";
 import { RasoraColors, RasoraRadius, RasoraShadows } from "../styles/tokens";
 
 type AuthMode = "login" | "register" | "forgotPassword";
+
+// Track cold-start initial URL once per app launch so logging out does not re-open the modal.
+let handledInitialResetUrl: string | null = null;
 
 function formatForgotPasswordRequestError(err: unknown): string {
   const baseMsg = getApiErrorMessage(
@@ -95,6 +104,43 @@ export function LoginScreen() {
   // Forgot password state
   const [forgotEmail, setForgotEmail] = useState("");
   const [resetMailSuccessMessage, setResetMailSuccessMessage] = useState<string | null>(null);
+  const [resetModalVisible, setResetModalVisible] = useState(false);
+  const [deepLinkUuid, setDeepLinkUuid] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    const handleIncomingUrl = (url: string | null, isInitial: boolean) => {
+      if (!active || !url) return;
+      if (isInitial) {
+        if (handledInitialResetUrl === url) return;
+        handledInitialResetUrl = url;
+      }
+      const parsed = parseResetPasswordDeepLink(url);
+      if (parsed.matched) {
+        setDeepLinkUuid(parsed.uuid);
+        setErrorMessage(null);
+        setResetModalVisible(true);
+      }
+    };
+
+    Linking.getInitialURL()
+      .then((initialUrl) => {
+        handleIncomingUrl(initialUrl, true);
+      })
+      .catch(() => {
+        // Ignore unavailable initial URL errors
+      });
+
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      handleIncomingUrl(url, false);
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -688,6 +734,22 @@ export function LoginScreen() {
 
                   <Pressable
                     disabled={isSubmitting}
+                    onPress={() => {
+                      setDeepLinkUuid("");
+                      setResetModalVisible(true);
+                    }}
+                    style={commonStyles.outlinedButton}
+                  >
+                    <KeyRound size={17} color={RasoraColors.brandPrimary} />
+                    <Text style={commonStyles.outlinedButtonText}>
+                      {resetMailSuccessMessage
+                        ? "Nhập liên kết / mã UUID để đặt mật khẩu mới"
+                        : "Đã có liên kết hoặc mã UUID từ email?"}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    disabled={isSubmitting}
                     onPress={() => switchMode("login")}
                     style={styles.centerLink}
                   >
@@ -699,6 +761,31 @@ export function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ResetPasswordModal
+        visible={resetModalVisible}
+        initialUuid={deepLinkUuid}
+        emailHint={mode === "forgotPassword" ? forgotEmail.trim() : email.trim()}
+        onClose={() => {
+          setResetModalVisible(false);
+          setDeepLinkUuid("");
+        }}
+        onSuccess={() => {
+          setResetModalVisible(false);
+          setDeepLinkUuid("");
+          setResetMailSuccessMessage(null);
+          setErrorMessage(null);
+          const targetEmail = forgotEmail.trim() || email.trim();
+          if (targetEmail) {
+            setEmail(targetEmail);
+          }
+          setPassword("");
+          setMode("login");
+          showToast(
+            "Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới."
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }

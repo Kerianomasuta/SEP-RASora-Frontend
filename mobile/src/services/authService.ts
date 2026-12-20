@@ -5,8 +5,11 @@
 import {
   decodeAccessTokenPayload,
   isAccessTokenExpired,
+  isValidUuidV4,
   mapBackendRoleToUserRole,
   normalizePhoneForBackend,
+  validateNewPassword,
+  type AuthMessageResponseDto,
   type SendForgotPasswordMailResponseDto,
   type ServerSessionUserDto,
 } from "@shared";
@@ -208,6 +211,32 @@ export const authService = {
       sent: true,
       expiresIn: 900,
       message: "Demo: Đã mô phỏng gửi liên kết đặt lại mật khẩu.",
+    };
+  },
+
+  async resetPassword(
+    uuid: string,
+    newPassword: string,
+  ): Promise<AuthMessageResponseDto> {
+    const trimmedUuid = uuid.trim();
+    if (hasMobileRemoteApi()) {
+      return authApi.resetPasswordWithLink({
+        uuid: trimmedUuid,
+        newPassword,
+      });
+    }
+
+    if (!isValidUuidV4(trimmedUuid)) {
+      throw new Error("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+    }
+    const passwordError = validateNewPassword(newPassword);
+    if (passwordError) {
+      throw new Error(passwordError);
+    }
+
+    return {
+      status: 200,
+      message: "Demo: Đặt lại mật khẩu thành công.",
     };
   },
 };
