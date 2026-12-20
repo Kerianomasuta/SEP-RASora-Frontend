@@ -21,7 +21,6 @@ import {
   Droplets,
   Eye,
   EyeOff,
-  KeyRound,
   Lock,
   Mail,
   Phone,
@@ -43,13 +42,37 @@ import { RasoraLogo } from "../components/RasoraLogo";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import { getApiErrorMessage } from "../services/api";
-import { PostRegisterLoginError } from "../services/authService";
+import {
+  ApiError,
+  getApiErrorMessage,
+  hasMobileRemoteApi,
+} from "../services/api";
+import { authService, PostRegisterLoginError } from "../services/authService";
 import { DEMO_CUSTOMER } from "../services/mockData";
 import { commonStyles } from "../styles/commonStyles";
 import { RasoraColors, RasoraRadius, RasoraShadows } from "../styles/tokens";
 
 type AuthMode = "login" | "register" | "forgotPassword";
+
+function formatForgotPasswordRequestError(err: unknown): string {
+  const baseMsg = getApiErrorMessage(
+    err,
+    "Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại."
+  );
+  if (err instanceof ApiError) {
+    const rawCombined = err.messages.join(" ").toLowerCase();
+    if (err.status === 403 || rawCombined.includes("google")) {
+      return 'Tài khoản này đăng nhập bằng Google nên không dùng mật khẩu nội bộ (Lỗi 403). Vui lòng quay lại và chọn "Đăng nhập với Google".';
+    }
+    if (err.status === 503) {
+      if (rawCombined.includes("password reset url is not configured")) {
+        return "Hệ thống chưa cấu hình đường dẫn đặt lại mật khẩu trên máy chủ (Lỗi 503). Vui lòng kiểm tra cấu hình URL Backend hoặc liên hệ quản trị viên.";
+      }
+      return `${baseMsg} (Lỗi 503: Vui lòng kiểm tra cấu hình URL đặt lại mật khẩu hoặc dịch vụ gửi email trên máy chủ).`;
+    }
+  }
+  return baseMsg;
+}
 
 export function LoginScreen() {
   const { login, loginWithGoogle, register } = useAuth();
@@ -70,13 +93,20 @@ export function LoginScreen() {
   const [obscureRegisterPassword, setObscureRegisterPassword] = useState(true);
 
   // Forgot password state
-  const [resetOtpSent, setResetOtpSent] = useState(false);
-  const [resetCompleted, setResetCompleted] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [resetMailSuccessMessage, setResetMailSuccessMessage] = useState<string | null>(null);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setErrorMessage(null);
-    setResetCompleted(false);
+    if (next === "forgotPassword") {
+      const trimmedEmail = email.trim();
+      if (trimmedEmail) {
+        setForgotEmail(trimmedEmail);
+      }
+    } else {
+      setResetMailSuccessMessage(null);
+    }
   };
 
   const handleLogin = async () => {
@@ -166,6 +196,43 @@ export function LoginScreen() {
         return;
       }
       setErrorMessage(getApiErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRequestPasswordReset = async () => {
+    if (isSubmitting) return;
+    const trimmedEmail = forgotEmail.trim();
+    if (!trimmedEmail) {
+      setErrorMessage("Vui lòng nhập địa chỉ email đã đăng ký.");
+      return;
+    }
+    if (!isValidEmail(trimmedEmail)) {
+      setErrorMessage(
+        "Địa chỉ email chưa đúng định dạng (ví dụ: ten@gmail.com)."
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setResetMailSuccessMessage(null);
+    try {
+      const res = await authService.requestPasswordReset(trimmedEmail);
+      const expiresMinutes = Math.max(1, Math.round((res.expiresIn || 900) / 60));
+      if (!hasMobileRemoteApi()) {
+        setResetMailSuccessMessage(
+          `Chế độ Demo: Đã mô phỏng gửi liên kết đặt lại mật khẩu tới ${trimmedEmail} (hiệu lực ${expiresMinutes} phút).`
+        );
+      } else {
+        setResetMailSuccessMessage(
+          `Nếu tài khoản hợp lệ, liên kết đặt lại mật khẩu đã được gửi tới ${trimmedEmail} (hiệu lực ${expiresMinutes} phút, dùng 1 lần). Vui lòng kiểm tra hộp thư đến hoặc mục Spam.`
+        );
+      }
+      showToast("Đã gửi yêu cầu đặt lại mật khẩu qua email.");
+    } catch (err) {
+      setErrorMessage(formatForgotPasswordRequestError(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -545,13 +612,17 @@ export function LoginScreen() {
               {mode === "forgotPassword" && (
                 <View style={styles.registerStack}>
                   <View style={styles.subHeaderRow}>
-                    <Pressable onPress={() => switchMode("login")} hitSlop={8}>
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => switchMode("login")}
+                      hitSlop={8}
+                    >
                       <ArrowLeft size={20} color={RasoraColors.brandPrimary} />
                     </Pressable>
                     <View style={styles.flex}>
                       <Text style={styles.formTitle}>Khôi phục mật khẩu</Text>
                       <Text style={commonStyles.mutedText}>
-                        Nhận mã OTP qua Email để đặt lại mật khẩu
+                        Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu
                       </Text>
                     </View>
                   </View>
@@ -559,46 +630,67 @@ export function LoginScreen() {
                   <View style={commonStyles.inputWrapper}>
                     <Mail size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
                     <TextInput
-                      value={email}
-                      onChangeText={setEmail}
+                      value={forgotEmail}
+                      onChangeText={(value) => {
+                        setForgotEmail(value);
+                        if (resetMailSuccessMessage) {
+                          setResetMailSuccessMessage(null);
+                        }
+                      }}
+                      editable={!isSubmitting}
                       keyboardType="email-address"
                       autoCapitalize="none"
+                      onSubmitEditing={handleRequestPasswordReset}
                       placeholder="Email đã đăng ký"
                       placeholderTextColor={RasoraColors.textMuted}
                       style={commonStyles.textInput}
                     />
                   </View>
 
-                  {resetCompleted ? (
+                  {resetMailSuccessMessage && (
                     <View style={styles.successBanner}>
                       <CheckCircle2 size={18} color={RasoraColors.success} />
                       <Text style={styles.successBannerText}>
-                        Đã đặt lại mật khẩu thành công. Bạn có thể quay lại đăng nhập.
+                        {resetMailSuccessMessage}
                       </Text>
                     </View>
-                  ) : !resetOtpSent ? (
-                    <Pressable
-                      onPress={() => setResetOtpSent(true)}
-                      style={commonStyles.primaryButton}
-                    >
-                      <Send size={17} color={RasoraColors.textPrimary} />
-                      <Text style={commonStyles.primaryButtonText}>
-                        Gửi OTP qua Email (Nodemailer)
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      onPress={() => setResetCompleted(true)}
-                      style={commonStyles.primaryButton}
-                    >
-                      <KeyRound size={17} color={RasoraColors.textPrimary} />
-                      <Text style={commonStyles.primaryButtonText}>
-                        Xác nhận OTP 6621 & Lưu mật khẩu mới
-                      </Text>
-                    </Pressable>
                   )}
 
-                  <Pressable onPress={() => switchMode("login")} style={styles.centerLink}>
+                  <Pressable
+                    disabled={isSubmitting}
+                    onPress={handleRequestPasswordReset}
+                    style={[
+                      commonStyles.primaryButton,
+                      isSubmitting && commonStyles.primaryButtonDisabled,
+                    ]}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <ActivityIndicator
+                          size="small"
+                          color={RasoraColors.textPrimary}
+                        />
+                        <Text style={commonStyles.primaryButtonText}>
+                          Đang gửi yêu cầu...
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <Send size={17} color={RasoraColors.textPrimary} />
+                        <Text style={commonStyles.primaryButtonText}>
+                          {resetMailSuccessMessage
+                            ? "Gửi lại liên kết qua Email"
+                            : "Gửi liên kết đặt lại mật khẩu"}
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+
+                  <Pressable
+                    disabled={isSubmitting}
+                    onPress={() => switchMode("login")}
+                    style={styles.centerLink}
+                  >
                     <Text style={styles.linkText}>Quay lại Đăng nhập</Text>
                   </Pressable>
                 </View>

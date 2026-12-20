@@ -1,12 +1,17 @@
+/**
+ * [API Service] Dịch vụ xác thực cho RASora Mobile tích hợp @rasora/shared.
+ * Cung cấp các hàm đăng nhập, khôi phục phiên, đăng ký, đăng xuất và quên/đặt lại mật khẩu kèm fallback Demo.
+ */
 import {
   decodeAccessTokenPayload,
   isAccessTokenExpired,
   mapBackendRoleToUserRole,
   normalizePhoneForBackend,
+  type SendForgotPasswordMailResponseDto,
   type ServerSessionUserDto,
 } from "@shared";
 import type { LoginPayload, RegisterPayload, UserSession } from "../models";
-import { authApi, hasMobileRemoteApi, mobileApiClient } from "./api";
+import { authApi, hasMobileRemoteApi, mailApi, mobileApiClient } from "./api";
 import { apiRequest, hasRemoteApi } from "./apiClient";
 import { DEMO_CUSTOMER } from "./mockData";
 import { clearStoredTokens, getStoredTokens } from "./tokenStorage";
@@ -189,5 +194,20 @@ export const authService = {
     } finally {
       await clearStoredTokens();
     }
+  },
+
+  async requestPasswordReset(
+    email: string,
+  ): Promise<SendForgotPasswordMailResponseDto> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (hasMobileRemoteApi()) {
+      return mailApi.sendForgotPasswordEmail({ email: normalizedEmail });
+    }
+
+    return {
+      sent: true,
+      expiresIn: 900,
+      message: "Demo: Đã mô phỏng gửi liên kết đặt lại mật khẩu.",
+    };
   },
 };
