@@ -2,11 +2,11 @@
  * Centralized API client for RASora Mobile, mirroring `web/src/lib/api/client.ts`.
  * Set `EXPO_PUBLIC_API_BASE_URL` in `.env` when connecting to the live backend.
  */
-declare const process: { env?: Record<string, string | undefined> } | undefined;
+declare const process: { env: Record<string, string | undefined> };
 
 const API_BASE_URL =
-  process?.env?.EXPO_PUBLIC_API_URL ??
-  process?.env?.EXPO_PUBLIC_API_BASE_URL ??
+  process.env.EXPO_PUBLIC_API_URL ??
+  process.env.EXPO_PUBLIC_API_BASE_URL ??
   "";
 
 export class ApiError extends Error {

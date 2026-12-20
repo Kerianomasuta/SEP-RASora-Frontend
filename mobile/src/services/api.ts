@@ -12,14 +12,16 @@ import {
 
 export { ApiError, getApiErrorMessage } from "@shared";
 
-declare const process: { env?: Record<string, string | undefined> } | undefined;
+declare const process: { env: Record<string, string | undefined> };
+
+const REQUEST_TIMEOUT_MS = 15_000;
 
 let sessionExpiredHandler: (() => void) | null = null;
 
 export function getMobileApiBaseUrl(): string {
   const raw =
-    process?.env?.EXPO_PUBLIC_API_URL ??
-    process?.env?.EXPO_PUBLIC_API_BASE_URL ??
+    process.env.EXPO_PUBLIC_API_URL ??
+    process.env.EXPO_PUBLIC_API_BASE_URL ??
     "";
   return raw.trim().replace(/\/+$/, "");
 }
@@ -67,13 +69,78 @@ export const mobileFetchImpl: typeof fetch = async (input, init) => {
     }
   }
 
-  const response = await globalThis.fetch(input, {
-    ...init,
-    headers,
-  });
+  const controller = new AbortController();
+  let timedOut = false;
+  const externalSignal = init?.signal;
+
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await globalThis.fetch(input, {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      throw new Error("Request timed out");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
 
   const setCookieHeader = extractSetCookieValues(response.headers);
   const tokenUpdates = parseSetCookieTokens(setCookieHeader);
+
+  if (
+    response.ok &&
+    (tokenUpdates.accessToken === undefined ||
+      tokenUpdates.refreshToken === undefined)
+  ) {
+    const contentType = response.headers.get("content-type") ?? "";
+    if (contentType.toLowerCase().includes("application/json")) {
+      try {
+        const body = (await response.clone().json()) as Record<string, unknown>;
+        if (
+          tokenUpdates.accessToken === undefined &&
+          typeof body?.accessToken === "string" &&
+          body.accessToken.length > 0
+        ) {
+          tokenUpdates.accessToken = body.accessToken;
+        }
+        if (
+          tokenUpdates.refreshToken === undefined &&
+          typeof body?.refreshToken === "string" &&
+          body.refreshToken.length > 0
+        ) {
+          tokenUpdates.refreshToken = body.refreshToken;
+        }
+      } catch {
+        // Ignore non-parseable JSON bodies when falling back from Set-Cookie
+      }
+    }
+  }
+
   if (
     tokenUpdates.accessToken !== undefined ||
     tokenUpdates.refreshToken !== undefined
