@@ -1,12 +1,13 @@
 /**
  * [UI Screen] Màn hình tài khoản, bảo mật & thông báo người dùng RASora Mobile
- * Mục đích: Hiển thị hồ sơ phiên đăng nhập, cho phép cập nhật hồ sơ có xác thực OTP Email, xem thông báo thời gian thực và đăng xuất.
+ * Mục đích: Hiển thị hồ sơ phiên đăng nhập, mở nhanh hộp thoại Cập nhật hồ sơ và Đổi mật khẩu (bảo vệ bởi OTP Email), xem thông báo thời gian thực và đăng xuất.
  */
 import React, { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   CheckCircle2,
   ChevronRight,
+  KeyRound,
   LogOut,
   MapPin,
   Phone,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react-native";
 import {
   AccountSecurityModal,
+  type AccountSecurityTab,
   type ProfileUpdateResult,
 } from "../components/AccountSecurityModal";
 import { RasoraCard } from "../components/RasoraCard";
@@ -35,12 +37,19 @@ export function AccountScreen() {
   const { session, logout } = useAuth();
   const { notifications } = useCustomerWorkspace();
   const [securityModalVisible, setSecurityModalVisible] = useState(false);
+  const [securityModalTab, setSecurityModalTab] =
+    useState<AccountSecurityTab>("profile");
   const [profileOverrides, setProfileOverrides] = useState<
     Record<string, LocalProfileOverride>
   >({});
 
   const sessionKey = session ? `${session.id}:${session.email}` : "";
   const activeOverride = sessionKey ? profileOverrides[sessionKey] : undefined;
+
+  const openSecurityModal = useCallback((tab: AccountSecurityTab) => {
+    setSecurityModalTab(tab);
+    setSecurityModalVisible(true);
+  }, []);
 
   const handleProfileUpdated = useCallback(
     (updated: ProfileUpdateResult) => {
@@ -117,7 +126,7 @@ export function AccountScreen() {
 
         <RasoraCard padding={12}>
           <Pressable
-            onPress={() => setSecurityModalVisible(true)}
+            onPress={() => openSecurityModal("profile")}
             style={styles.securityActionRow}
             accessibilityLabel="Mở hộp thoại cập nhật hồ sơ tài khoản"
           >
@@ -127,7 +136,28 @@ export function AccountScreen() {
             <View style={styles.securityActionCopy}>
               <Text style={styles.securityActionTitle}>Cập nhật hồ sơ</Text>
               <Text style={styles.securityActionSubtitle}>
-                Chỉnh sửa họ tên và số điện thoại (yêu cầu xác thực OTP Email)
+                Chỉnh sửa họ tên và số điện thoại (yêu cầu OTP Email)
+              </Text>
+            </View>
+            <ChevronRight size={18} color={RasoraColors.textMuted} />
+          </Pressable>
+
+          <View style={[commonStyles.divider, styles.securityDivider]} />
+
+          <Pressable
+            onPress={() => openSecurityModal("password")}
+            style={styles.securityActionRow}
+            accessibilityLabel="Mở hộp thoại đổi mật khẩu tài khoản"
+          >
+            <View style={styles.securityActionIcon}>
+              <KeyRound size={18} color={RasoraColors.brandPrimary} />
+            </View>
+            <View style={styles.securityActionCopy}>
+              <Text style={styles.securityActionTitle}>Đổi mật khẩu</Text>
+              <Text style={styles.securityActionSubtitle}>
+                {session.authProvider === "google"
+                  ? "Tài khoản Google OAuth2 không dùng mật khẩu nội bộ"
+                  : "Thay đổi mật khẩu đăng nhập (yêu cầu OTP Email)"}
               </Text>
             </View>
             <ChevronRight size={18} color={RasoraColors.textMuted} />
@@ -158,7 +188,7 @@ export function AccountScreen() {
 
       <AccountSecurityModal
         visible={securityModalVisible}
-        initialTab="profile"
+        initialTab={securityModalTab}
         profileName={displayName}
         profileEmail={session.email}
         profilePhone={displayPhone}
@@ -294,6 +324,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16.5,
     color: RasoraColors.textMuted,
+  },
+  securityDivider: {
+    marginVertical: 8,
   },
   notifList: {
     gap: 8,
