@@ -3,6 +3,7 @@
     "name": "RASora Mobile",
     "slug": "rasora-mobile",
     "version": "1.0.0",
+    "scheme": "rasora",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "light",
