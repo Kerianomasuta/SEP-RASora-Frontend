@@ -24,7 +24,6 @@ import {
   KeyRound,
   Lock,
   Mail,
-  MapPin,
   Phone,
   Pointer,
   Send,
@@ -33,20 +32,28 @@ import {
   Truck,
   User,
 } from "lucide-react-native";
+import {
+  isValidBackendPhone,
+  isValidEmail,
+  MIN_PASSWORD_CHARS,
+  validateNewPassword,
+} from "@shared";
 import { RasoraCard, RasoraGlassSurface } from "../components/RasoraCard";
 import { RasoraLogo } from "../components/RasoraLogo";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 import { getApiErrorMessage } from "../services/api";
+import { PostRegisterLoginError } from "../services/authService";
 import { DEMO_CUSTOMER } from "../services/mockData";
 import { commonStyles } from "../styles/commonStyles";
 import { RasoraColors, RasoraRadius, RasoraShadows } from "../styles/tokens";
-import { isValidEmail, isValidVnPhone } from "../utils/validators";
 
 type AuthMode = "login" | "register" | "forgotPassword";
 
 export function LoginScreen() {
   const { login, loginWithGoogle, register } = useAuth();
+  const { showToast } = useToast();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState(DEMO_CUSTOMER.email);
@@ -56,13 +63,11 @@ export function LoginScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Register state
-  const [name, setName] = useState("Trần Minh Quân");
-  const [phone, setPhone] = useState("0908552119");
-  const [address, setAddress] = useState("Xã Tân Thạnh Đông, H. Củ Chi, TP.HCM");
-  const [emailOtpSent, setEmailOtpSent] = useState(false);
-  const [emailOtpVerified, setEmailOtpVerified] = useState(false);
-  const [smsOtpSent, setSmsOtpSent] = useState(false);
-  const [smsOtpVerified, setSmsOtpVerified] = useState(false);
+  const [registerFullName, setRegisterFullName] = useState("");
+  const [registerEmail, setRegisterEmail] = useState("");
+  const [registerPhone, setRegisterPhone] = useState("");
+  const [registerPassword, setRegisterPassword] = useState("");
+  const [obscureRegisterPassword, setObscureRegisterPassword] = useState(true);
 
   // Forgot password state
   const [resetOtpSent, setResetOtpSent] = useState(false);
@@ -110,31 +115,61 @@ export function LoginScreen() {
   };
 
   const handleRegister = async () => {
-    if (!name.trim() || !address.trim() || password.trim().length < 6) {
-      setErrorMessage(
-        "Vui lòng điền đủ họ tên, địa chỉ trại và mật khẩu tối thiểu 6 ký tự."
-      );
-      return;
-    }
-    if (!isValidEmail(email)) {
-      setErrorMessage("Email đăng ký chưa hợp lệ.");
-      return;
-    }
-    if (!isValidVnPhone(phone)) {
-      setErrorMessage("Số điện thoại cần đủ 10 chữ số bắt đầu bằng 0.");
-      return;
-    }
-    if (!emailOtpVerified || !smsOtpVerified) {
-      setErrorMessage(
-        "Vui lòng xác thực đủ OTP Email và SMS trước khi hoàn tất."
-      );
-      return;
-    }
-    setErrorMessage(null);
-    await register({ fullName: name, email, phone, password });
-  };
+    if (isSubmitting) return;
+    const trimmedFullName = registerFullName.trim();
+    const trimmedEmail = registerEmail.trim();
+    const trimmedPhone = registerPhone.trim();
 
-  const canSubmitRegister = emailOtpVerified && smsOtpVerified;
+    if (!trimmedFullName) {
+      setErrorMessage("Vui lòng nhập họ và tên.");
+      return;
+    }
+    if (!trimmedEmail) {
+      setErrorMessage("Vui lòng nhập địa chỉ email.");
+      return;
+    }
+    if (!isValidEmail(trimmedEmail)) {
+      setErrorMessage(
+        "Địa chỉ email chưa đúng định dạng (ví dụ: ten@gmail.com)."
+      );
+      return;
+    }
+    if (trimmedPhone && !isValidBackendPhone(trimmedPhone)) {
+      setErrorMessage(
+        "Số điện thoại không hợp lệ (chỉ gồm chữ số, có thể bắt đầu bằng dấu +)."
+      );
+      return;
+    }
+    const passwordError = validateNewPassword(registerPassword);
+    if (passwordError) {
+      setErrorMessage(passwordError);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      await register({
+        fullName: trimmedFullName,
+        email: trimmedEmail,
+        password: registerPassword,
+        ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+      });
+      showToast("Đăng ký tài khoản thành công!");
+    } catch (err) {
+      if (err instanceof PostRegisterLoginError) {
+        setEmail(err.email);
+        setPassword("");
+        setMode("login");
+        setErrorMessage(null);
+        showToast("Đăng ký thành công! Vui lòng đăng nhập để tiếp tục.");
+        return;
+      }
+      setErrorMessage(getApiErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <SafeAreaView style={commonStyles.screenContainer}>
@@ -387,13 +422,17 @@ export function LoginScreen() {
               {mode === "register" && (
                 <View style={styles.registerStack}>
                   <View style={styles.subHeaderRow}>
-                    <Pressable onPress={() => switchMode("login")} hitSlop={8}>
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => switchMode("login")}
+                      hitSlop={8}
+                    >
                       <ArrowLeft size={20} color={RasoraColors.brandPrimary} />
                     </Pressable>
                     <View style={styles.flex}>
                       <Text style={styles.formTitle}>Đăng ký Khách hàng</Text>
                       <Text style={commonStyles.mutedText}>
-                        Xác thực kép OTP Email & SMS SĐT
+                        {`Tạo tài khoản mới (mật khẩu tối thiểu ${MIN_PASSWORD_CHARS} ký tự)`}
                       </Text>
                     </View>
                   </View>
@@ -401,100 +440,38 @@ export function LoginScreen() {
                   <View style={commonStyles.inputWrapper}>
                     <User size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
                     <TextInput
-                      value={name}
-                      onChangeText={setName}
-                      placeholder="Họ và tên"
+                      value={registerFullName}
+                      onChangeText={setRegisterFullName}
+                      editable={!isSubmitting}
+                      autoCapitalize="words"
+                      placeholder="Họ và tên *"
                       placeholderTextColor={RasoraColors.textMuted}
                       style={commonStyles.textInput}
                     />
                   </View>
 
-                  {/* Email + OTP */}
-                  <View style={styles.otpRow}>
-                    <View style={[commonStyles.inputWrapper, styles.flex]}>
-                      <Mail size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                      <TextInput
-                        value={email}
-                        onChangeText={(t) => {
-                          setEmail(t);
-                          setEmailOtpSent(false);
-                          setEmailOtpVerified(false);
-                        }}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        placeholder="Email"
-                        placeholderTextColor={RasoraColors.textMuted}
-                        style={commonStyles.textInput}
-                      />
-                    </View>
-                    {emailOtpVerified ? (
-                      <StatusBadge
-                        label="Email OK"
-                        icon={<CheckCircle2 size={12} color={RasoraColors.success} />}
-                        tone="success"
-                      />
-                    ) : (
-                      <Pressable
-                        onPress={() => {
-                          if (!emailOtpSent) setEmailOtpSent(true);
-                          else setEmailOtpVerified(true);
-                        }}
-                        style={[
-                          styles.otpBtn,
-                          emailOtpSent && styles.otpBtnSent,
-                        ]}
-                      >
-                        <Text style={styles.otpBtnText}>
-                          {emailOtpSent ? "Xác nhận 8492" : "Gửi OTP"}
-                        </Text>
-                      </Pressable>
-                    )}
-                  </View>
-
-                  {/* Phone + SMS OTP */}
-                  <View style={styles.otpRow}>
-                    <View style={[commonStyles.inputWrapper, styles.flex]}>
-                      <Phone size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                      <TextInput
-                        value={phone}
-                        onChangeText={(t) => {
-                          setPhone(t);
-                          setSmsOtpSent(false);
-                          setSmsOtpVerified(false);
-                        }}
-                        keyboardType="phone-pad"
-                        placeholder="Số điện thoại"
-                        placeholderTextColor={RasoraColors.textMuted}
-                        style={commonStyles.textInput}
-                      />
-                    </View>
-                    {smsOtpVerified ? (
-                      <StatusBadge
-                        label="SMS OK"
-                        icon={<CheckCircle2 size={12} color={RasoraColors.success} />}
-                        tone="success"
-                      />
-                    ) : (
-                      <Pressable
-                        onPress={() => {
-                          if (!smsOtpSent) setSmsOtpSent(true);
-                          else setSmsOtpVerified(true);
-                        }}
-                        style={[styles.otpBtn, smsOtpSent && styles.otpBtnSent]}
-                      >
-                        <Text style={styles.otpBtnText}>
-                          {smsOtpSent ? "Xác nhận 3109" : "Gửi SMS"}
-                        </Text>
-                      </Pressable>
-                    )}
+                  <View style={commonStyles.inputWrapper}>
+                    <Mail size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
+                    <TextInput
+                      value={registerEmail}
+                      onChangeText={setRegisterEmail}
+                      editable={!isSubmitting}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      placeholder="Email *"
+                      placeholderTextColor={RasoraColors.textMuted}
+                      style={commonStyles.textInput}
+                    />
                   </View>
 
                   <View style={commonStyles.inputWrapper}>
-                    <MapPin size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
+                    <Phone size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
                     <TextInput
-                      value={address}
-                      onChangeText={setAddress}
-                      placeholder="Địa chỉ trang trại"
+                      value={registerPhone}
+                      onChangeText={setRegisterPhone}
+                      editable={!isSubmitting}
+                      keyboardType="phone-pad"
+                      placeholder="Số điện thoại (tùy chọn, VD: 0908552119)"
                       placeholderTextColor={RasoraColors.textMuted}
                       style={commonStyles.textInput}
                     />
@@ -503,34 +480,65 @@ export function LoginScreen() {
                   <View style={commonStyles.inputWrapper}>
                     <Lock size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
                     <TextInput
-                      value={password}
-                      onChangeText={setPassword}
-                      secureTextEntry
-                      placeholder="Mật khẩu"
+                      value={registerPassword}
+                      onChangeText={setRegisterPassword}
+                      editable={!isSubmitting}
+                      secureTextEntry={obscureRegisterPassword}
+                      onSubmitEditing={handleRegister}
+                      placeholder={`Mật khẩu (tối thiểu ${MIN_PASSWORD_CHARS} ký tự) *`}
                       placeholderTextColor={RasoraColors.textMuted}
                       style={commonStyles.textInput}
                     />
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => setObscureRegisterPassword((v) => !v)}
+                      hitSlop={8}
+                    >
+                      {obscureRegisterPassword ? (
+                        <Eye size={18} color={RasoraColors.textMuted} />
+                      ) : (
+                        <EyeOff size={18} color={RasoraColors.textMuted} />
+                      )}
+                    </Pressable>
                   </View>
 
                   <Pressable
-                    disabled={!canSubmitRegister}
+                    disabled={isSubmitting}
                     onPress={handleRegister}
                     style={[
                       commonStyles.primaryButton,
-                      !canSubmitRegister && commonStyles.primaryButtonDisabled,
+                      isSubmitting && commonStyles.primaryButtonDisabled,
                     ]}
                   >
-                    <Text
-                      style={[
-                        commonStyles.primaryButtonText,
-                        !canSubmitRegister && commonStyles.primaryButtonTextDisabled,
-                      ]}
-                    >
-                      {canSubmitRegister
-                        ? "Hoàn tất Đăng ký Customer"
-                        : "Xác thực đủ OTP Email & SMS để tiếp tục"}
-                    </Text>
+                    {isSubmitting ? (
+                      <>
+                        <ActivityIndicator
+                          size="small"
+                          color={RasoraColors.textPrimary}
+                        />
+                        <Text style={commonStyles.primaryButtonText}>
+                          Đang tạo tài khoản...
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowRight size={18} color={RasoraColors.textPrimary} />
+                        <Text style={commonStyles.primaryButtonText}>
+                          Đăng ký tài khoản
+                        </Text>
+                      </>
+                    )}
                   </Pressable>
+
+                  <View style={styles.footerSwitchRow}>
+                    <Text style={commonStyles.mutedText}>Đã có tài khoản?</Text>
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => switchMode("login")}
+                    >
+                      <Text style={styles.linkText}>Đăng nhập ngay</Text>
+                    </Pressable>
+                  </View>
                 </View>
               )}
 
@@ -850,27 +858,6 @@ const styles = StyleSheet.create({
   },
   registerStack: {
     gap: 12,
-  },
-  otpRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  otpBtn: {
-    height: 48,
-    paddingHorizontal: 12,
-    borderRadius: RasoraRadius.md,
-    backgroundColor: RasoraColors.aqua100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  otpBtnSent: {
-    backgroundColor: RasoraColors.aqua300,
-  },
-  otpBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: RasoraColors.textPrimary,
   },
   centerLink: {
     alignItems: "center",
