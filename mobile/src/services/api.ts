@@ -1,6 +1,6 @@
 /**
- * Shared API client & Auth/Mail API instances for RASora Mobile.
- * Bridges @rasora/shared with Expo SecureStore token/cookie persistence.
+ * [API Service] Khởi tạo API client dùng chung & các instance Auth/Mail API cho RASora Mobile.
+ * Kết nối @rasora/shared với Expo SecureStore (hỗ trợ cả Set-Cookie lẫn JSON body lồng trong `data` hoặc phẳng).
  */
 import { createApiClient, createAuthApi, createMailApi } from "@shared";
 import {
@@ -56,6 +56,10 @@ function extractSetCookieValues(headers: Headers): string | string[] | null {
     }
   }
   return headers.get("set-cookie");
+}
+
+function pickNonEmptyToken(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 export const mobileFetchImpl: typeof fetch = async (input, init) => {
@@ -121,22 +125,30 @@ export const mobileFetchImpl: typeof fetch = async (input, init) => {
     if (contentType.toLowerCase().includes("application/json")) {
       try {
         const body = (await response.clone().json()) as Record<string, unknown>;
-        if (
-          tokenUpdates.accessToken === undefined &&
-          typeof body?.accessToken === "string" &&
-          body.accessToken.length > 0
-        ) {
-          tokenUpdates.accessToken = body.accessToken;
+        const nestedData =
+          body?.data && typeof body.data === "object" && !Array.isArray(body.data)
+            ? (body.data as Record<string, unknown>)
+            : null;
+
+        if (tokenUpdates.accessToken === undefined) {
+          const candidateAccess =
+            pickNonEmptyToken(nestedData?.accessToken) ??
+            pickNonEmptyToken(body?.accessToken);
+          if (candidateAccess) {
+            tokenUpdates.accessToken = candidateAccess;
+          }
         }
-        if (
-          tokenUpdates.refreshToken === undefined &&
-          typeof body?.refreshToken === "string" &&
-          body.refreshToken.length > 0
-        ) {
-          tokenUpdates.refreshToken = body.refreshToken;
+
+        if (tokenUpdates.refreshToken === undefined) {
+          const candidateRefresh =
+            pickNonEmptyToken(nestedData?.refreshToken) ??
+            pickNonEmptyToken(body?.refreshToken);
+          if (candidateRefresh) {
+            tokenUpdates.refreshToken = candidateRefresh;
+          }
         }
       } catch {
-        // Ignore non-parseable JSON bodies when falling back from Set-Cookie
+        // Bỏ qua lỗi đọc JSON fallback khi phản hồi không có thân JSON hợp lệ
       }
     }
   }

@@ -1,20 +1,27 @@
 /**
- * Secure token & cookie storage adapter for RASora Mobile.
- * Uses expo-secure-store on native devices with an in-memory fallback when unavailable (e.g. web).
+ * [Utility / Helper] Bộ lưu trữ bảo mật token, cookie & nhà cung cấp xác thực cho RASora Mobile.
+ * Sử dụng expo-secure-store trên thiết bị gốc kèm bộ nhớ đệm dự phòng trên môi trường không hỗ trợ (VD: Web).
  */
 import * as SecureStore from "expo-secure-store";
+import type { AuthProviderType } from "../models";
 
 const ACCESS_TOKEN_KEY = "rasora_access_token";
 const REFRESH_TOKEN_KEY = "rasora_refresh_token";
+const AUTH_PROVIDER_KEY = "rasora_auth_provider";
+const USER_EMAIL_KEY = "rasora_user_email";
 
 export interface StoredAuthTokens {
   accessToken?: string;
   refreshToken?: string;
+  authProvider?: AuthProviderType;
+  userEmail?: string;
 }
 
 export interface TokenUpdate {
   accessToken?: string | null;
   refreshToken?: string | null;
+  authProvider?: AuthProviderType | null;
+  userEmail?: string | null;
 }
 
 const memoryFallback = new Map<string, string>();
@@ -132,11 +139,21 @@ export function parseSetCookieTokens(
 }
 
 export async function getStoredTokens(): Promise<StoredAuthTokens> {
-  const [accessToken, refreshToken] = await Promise.all([
+  const [accessToken, refreshToken, rawProvider, rawEmail] = await Promise.all([
     readKey(ACCESS_TOKEN_KEY),
     readKey(REFRESH_TOKEN_KEY),
+    readKey(AUTH_PROVIDER_KEY),
+    readKey(USER_EMAIL_KEY),
   ]);
-  return { accessToken, refreshToken };
+
+  const authProvider: AuthProviderType | undefined =
+    rawProvider === "local" || rawProvider === "google" ? rawProvider : undefined;
+  const userEmail =
+    typeof rawEmail === "string" && rawEmail.trim().length > 0
+      ? rawEmail.trim()
+      : undefined;
+
+  return { accessToken, refreshToken, authProvider, userEmail };
 }
 
 export async function saveStoredTokens(update: TokenUpdate): Promise<void> {
@@ -154,11 +171,29 @@ export async function saveStoredTokens(update: TokenUpdate): Promise<void> {
     tasks.push(writeKey(REFRESH_TOKEN_KEY, update.refreshToken));
   }
 
+  // Chỉ ghi/xóa authProvider và userEmail khi được truyền tường minh để luồng refreshToken nền không làm mất trạng thái
+  if (update.authProvider === null) {
+    tasks.push(deleteKey(AUTH_PROVIDER_KEY));
+  } else if (update.authProvider === "local" || update.authProvider === "google") {
+    tasks.push(writeKey(AUTH_PROVIDER_KEY, update.authProvider));
+  }
+
+  if (update.userEmail === null) {
+    tasks.push(deleteKey(USER_EMAIL_KEY));
+  } else if (typeof update.userEmail === "string" && update.userEmail.trim().length > 0) {
+    tasks.push(writeKey(USER_EMAIL_KEY, update.userEmail.trim()));
+  }
+
   await Promise.all(tasks);
 }
 
 export async function clearStoredTokens(): Promise<void> {
-  await Promise.all([deleteKey(ACCESS_TOKEN_KEY), deleteKey(REFRESH_TOKEN_KEY)]);
+  await Promise.all([
+    deleteKey(ACCESS_TOKEN_KEY),
+    deleteKey(REFRESH_TOKEN_KEY),
+    deleteKey(AUTH_PROVIDER_KEY),
+    deleteKey(USER_EMAIL_KEY),
+  ]);
 }
 
 export function buildCookieHeader(tokens: StoredAuthTokens): string | undefined {
