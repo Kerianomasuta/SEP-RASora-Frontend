@@ -90,19 +90,58 @@ const EXACT_ERROR_VI_MAP: Record<string, string> = {
   "account is deactivated": "Tài khoản đã bị khóa hoặc tạm ngừng hoạt động.",
   "account is unavailable or deactivated":
     "Tài khoản không khả dụng hoặc đã bị khóa.",
+  "account is locked":
+    "Tài khoản đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
+  "user account is locked":
+    "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
   "email belongs to another account":
     "Email Google này đã thuộc về một tài khoản khác.",
+  "email is already registered with another sign-in method":
+    "Email này đã được đăng ký bằng phương thức đăng nhập khác.",
+  "account already exists with different provider":
+    "Tài khoản với email này đã tồn tại qua phương thức đăng nhập khác.",
+  "email already registered with password":
+    "Email này đã được đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng email và mật khẩu.",
   "google email is not verified": "Email Google chưa được xác minh.",
+  "google account email is not verified":
+    "Email của tài khoản Google chưa được xác minh.",
   "google sign-in was not completed": "Đăng nhập Google chưa hoàn tất.",
   "invalid or expired google sign-in state":
     "Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.",
   "missing google authorization code": "Thiếu mã xác thực từ Google.",
   "invalid or expired google authorization code":
     "Mã xác thực Google không hợp lệ hoặc đã hết hạn.",
+  "idtoken should not be empty":
+    "Thiếu mã xác thực từ Google. Vui lòng thử lại.",
+  "idtoken must be a string": "Mã xác thực Google không đúng định dạng.",
+  "idtoken is required": "Thiếu mã xác thực từ Google. Vui lòng thử lại.",
+  "missing google id token": "Thiếu mã xác thực từ Google.",
+  "invalid google id token":
+    "Mã xác thực Google không hợp lệ. Vui lòng đăng nhập lại.",
+  "invalid or expired google id token":
+    "Mã xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
+  "expired google id token":
+    "Mã xác thực Google đã hết hạn. Vui lòng đăng nhập lại.",
+  "google id token has expired":
+    "Mã xác thực Google đã hết hạn. Vui lòng đăng nhập lại.",
+  "invalid google token audience":
+    "Mã xác thực Google không khớp với cấu hình ứng dụng.",
+  "invalid google token issuer":
+    "Nguồn cấp mã xác thực Google không hợp lệ.",
+  "invalid google token":
+    "Mã xác thực Google không hợp lệ. Vui lòng thử lại.",
   "google sign-in is unavailable":
     "Dịch vụ đăng nhập Google hiện không khả dụng. Vui lòng thử lại sau.",
   "google sign-in is unavailable from google site":
     "Dịch vụ Google tạm thời gián đoạn. Vui lòng thử lại sau.",
+  "google oauth is not configured":
+    "Hệ thống chưa cấu hình đăng nhập Google. Vui lòng thử lại sau.",
+  "google client id is not configured":
+    "Hệ thống chưa cấu hình Google Client ID. Vui lòng thử lại sau.",
+  "could not verify google id token":
+    "Không thể xác minh tài khoản Google lúc này. Vui lòng thử lại sau.",
+  "failed to verify google id token":
+    "Xác minh tài khoản Google thất bại. Vui lòng thử lại sau.",
   "verify your otp before updating your profile":
     "Vui lòng xác thực mã OTP qua email trước khi cập nhật hồ sơ.",
   "verify your otp before changing your password":
@@ -168,6 +207,10 @@ export function translateErrorMessageToVi(raw: string): string {
   if (EXACT_ERROR_VI_MAP[key]) {
     return EXACT_ERROR_VI_MAP[key];
   }
+  const keyWithoutDot = key.replace(/\.$/, "");
+  if (EXACT_ERROR_VI_MAP[keyWithoutDot]) {
+    return EXACT_ERROR_VI_MAP[keyWithoutDot];
+  }
   const waitOtpMatch = trimmed.match(
     /^wait\s+(\d+)\s+seconds\s+before\s+requesting\s+another\s+otp$/i,
   );
@@ -179,6 +222,21 @@ export function translateErrorMessageToVi(raw: string): string {
   }
   if (/property .+ should not exist/i.test(trimmed)) {
     return "Dữ liệu gửi lên chứa trường không hợp lệ.";
+  }
+  if (
+    /idtoken\s+(should not be empty|must be a string|is required)/i.test(
+      trimmed,
+    )
+  ) {
+    return /must be a string/i.test(trimmed)
+      ? "Mã xác thực Google không đúng định dạng."
+      : "Thiếu mã xác thực từ Google. Vui lòng thử lại.";
+  }
+  if (
+    /(invalid|expired).*google.*(id\s*)?token/i.test(trimmed) ||
+    /google.*(id\s*)?token.*(invalid|expired)/i.test(trimmed)
+  ) {
+    return "Mã xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.";
   }
   return trimmed;
 }
@@ -251,6 +309,7 @@ const NO_REFRESH_PATHS: ReadonlySet<string> = new Set([
   REFRESH_TOKEN_PATH,
   "/api/v1/auth/logout",
   "/api/v1/auth/google/callback",
+  "/api/v1/auth/google/mobile",
   "/api/auth/session",
 ]);
 

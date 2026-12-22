@@ -1,6 +1,6 @@
 /**
  * [Types / DTO] Kiểu dữ liệu Request/Response dùng chung cho Web và Mobile (React Native)
- * Mục đích: Định nghĩa chính xác DTO cho 9 API Authentication và 3 API Mail khớp với Swagger của RASora Backend.
+ * Mục đích: Định nghĩa chính xác DTO cho 10 API Authentication và 3 API Mail khớp với Swagger & Runtime của RASora Backend.
  */
 
 export type BackendUserRole = "CUSTOMER" | "DESIGNER" | "ADMIN";
@@ -33,6 +33,18 @@ export interface GoogleCallbackParams {
   code?: string;
   state?: string;
   error?: string;
+}
+
+export interface GoogleMobileLoginRequestDto {
+  idToken: string;
+}
+
+export interface GoogleMobileLoginResponseDto {
+  status: number;
+  data: {
+    accessToken: string;
+    refreshToken: string;
+  };
 }
 
 export interface UpdateUserRequestDto {
