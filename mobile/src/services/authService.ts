@@ -1,6 +1,6 @@
 /**
  * [API Service] Dịch vụ xác thực cho RASora Mobile tích hợp @rasora/shared.
- * Cung cấp các hàm đăng nhập, khôi phục phiên, đăng ký, đăng xuất và quên/đặt lại mật khẩu kèm fallback Demo.
+ * Cung cấp các hàm đăng nhập Email/Google OAuth2, khôi phục phiên, đăng ký, đăng xuất và quên/đặt lại mật khẩu kèm fallback Demo.
  */
 import {
   decodeAccessTokenPayload,
@@ -13,15 +13,29 @@ import {
   type SendForgotPasswordMailResponseDto,
   type ServerSessionUserDto,
 } from "@shared";
-import type { LoginPayload, RegisterPayload, UserSession } from "../models";
+import type {
+  AuthProviderType,
+  LoginPayload,
+  RegisterPayload,
+  UserSession,
+} from "../models";
 import { authApi, hasMobileRemoteApi, mailApi, mobileApiClient } from "./api";
-import { apiRequest, hasRemoteApi } from "./apiClient";
+import {
+  extractGoogleIdTokenProfile,
+  googleAuthService,
+  sanitizeManualGoogleIdToken,
+} from "./googleAuthService";
 import { DEMO_CUSTOMER } from "./mockData";
-import { clearStoredTokens, getStoredTokens } from "./tokenStorage";
+import {
+  clearStoredTokens,
+  getStoredTokens,
+  saveStoredTokens,
+} from "./tokenStorage";
 
 function mapJwtUserToSession(
   user: ServerSessionUserDto,
   fallbackEmail?: string,
+  authProvider: AuthProviderType = "local",
 ): UserSession {
   return {
     id: user.userId,
@@ -30,7 +44,7 @@ function mapJwtUserToSession(
     phone: user.phone ?? "",
     address: "",
     role: mapBackendRoleToUserRole(user.role),
-    authProvider: "local",
+    authProvider,
     isEmailVerified: true,
     isSmsVerified: Boolean(user.phone),
   };
@@ -52,9 +66,15 @@ export const authService = {
   async login(payload: LoginPayload): Promise<UserSession> {
     if (hasMobileRemoteApi()) {
       const normalizedEmail = payload.email.trim();
+      const normalizedLowerEmail = normalizedEmail.toLowerCase();
       await authApi.loginAccount({
         email: normalizedEmail,
         password: payload.password,
+      });
+
+      await saveStoredTokens({
+        authProvider: "local",
+        userEmail: normalizedLowerEmail,
       });
 
       const { accessToken } = await getStoredTokens();
@@ -65,7 +85,7 @@ export const authService = {
         );
       }
 
-      return mapJwtUserToSession(jwtUser, normalizedEmail.toLowerCase());
+      return mapJwtUserToSession(jwtUser, normalizedLowerEmail, "local");
     }
 
     const email = payload.email.trim();
@@ -89,11 +109,13 @@ export const authService = {
     }
 
     try {
-      const { accessToken, refreshToken } = await getStoredTokens();
+      const { accessToken, refreshToken, authProvider, userEmail } =
+        await getStoredTokens();
+      const resolvedProvider: AuthProviderType = authProvider ?? "local";
       let jwtUser = accessToken ? decodeAccessTokenPayload(accessToken) : null;
 
       if (jwtUser && !isAccessTokenExpired(jwtUser)) {
-        return mapJwtUserToSession(jwtUser);
+        return mapJwtUserToSession(jwtUser, userEmail, resolvedProvider);
       }
 
       if (!refreshToken) {
@@ -118,18 +140,70 @@ export const authService = {
         return null;
       }
 
-      return mapJwtUserToSession(jwtUser);
+      return mapJwtUserToSession(
+        jwtUser,
+        nextTokens.userEmail ?? userEmail,
+        nextTokens.authProvider ?? resolvedProvider,
+      );
     } catch {
       await clearStoredTokens();
       return null;
     }
   },
 
-  async loginWithGoogle(): Promise<UserSession> {
-    if (hasRemoteApi()) {
-      return apiRequest<UserSession>("/auth/google", { method: "POST" });
+  async loginWithGoogle(manualIdToken?: string): Promise<UserSession> {
+    if (!hasMobileRemoteApi()) {
+      return { ...DEMO_CUSTOMER, authProvider: "google" };
     }
-    return DEMO_CUSTOMER;
+
+    const idToken =
+      manualIdToken !== undefined
+        ? sanitizeManualGoogleIdToken(manualIdToken)
+        : await googleAuthService.signInAndGetIdToken();
+
+    if (!idToken) {
+      throw new Error("Vui lòng cung cấp Google ID Token hợp lệ.");
+    }
+
+    const idTokenProfile = extractGoogleIdTokenProfile(idToken);
+    const hintEmail = idTokenProfile.email?.toLowerCase();
+
+    const res = await authApi.loginWithGoogleMobile({ idToken });
+    const responseAccessToken = res?.data?.accessToken;
+    const responseRefreshToken = res?.data?.refreshToken;
+
+    await saveStoredTokens({
+      ...(responseAccessToken ? { accessToken: responseAccessToken } : {}),
+      ...(responseRefreshToken ? { refreshToken: responseRefreshToken } : {}),
+      authProvider: "google",
+      ...(hintEmail ? { userEmail: hintEmail } : {}),
+    });
+
+    const stored = await getStoredTokens();
+    const resolvedAccessToken = responseAccessToken ?? stored.accessToken;
+    const jwtUser = resolvedAccessToken
+      ? decodeAccessTokenPayload(resolvedAccessToken)
+      : null;
+
+    if (!jwtUser) {
+      throw new Error(
+        "Đăng nhập Google thành công nhưng không đọc được phiên xác thực từ máy chủ. Vui lòng thử lại.",
+      );
+    }
+
+    const resolvedEmail = jwtUser.email ?? hintEmail;
+    if (resolvedEmail && resolvedEmail !== hintEmail) {
+      await saveStoredTokens({ userEmail: resolvedEmail });
+    }
+
+    return mapJwtUserToSession(
+      {
+        ...jwtUser,
+        fullName: jwtUser.fullName || idTokenProfile.name || "Khách hàng Google",
+      },
+      resolvedEmail,
+      "google",
+    );
   },
 
   async register(payload: RegisterPayload): Promise<UserSession> {
@@ -195,7 +269,10 @@ export const authService = {
     } catch {
       // Luôn dọn dẹp token cục bộ ở khối finally dù thu hồi server thất bại
     } finally {
-      await clearStoredTokens();
+      await Promise.all([
+        clearStoredTokens(),
+        googleAuthService.signOutSilently(),
+      ]);
     }
   },
 

@@ -1,3 +1,7 @@
+/**
+ * [Custom Hook] Context và hook quản lý trạng thái phiên đăng nhập cho toàn ứng dụng RASora Mobile.
+ * Đồng bộ khôi phục phiên lúc khởi động, đăng nhập Email/Google OAuth2, đăng ký, đăng xuất và xử lý hết hạn phiên.
+ */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { LoginPayload, RegisterPayload, UserSession } from "../models";
 import { setMobileSessionExpiredHandler } from "../services/api";
@@ -9,7 +13,7 @@ interface AuthContextValue {
   session: UserSession | null;
   isHydrating: boolean;
   login: (payload: LoginPayload) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (manualIdToken?: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -64,8 +68,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(next);
   }, []);
 
-  const loginWithGoogle = useCallback(async () => {
-    const next = await authService.loginWithGoogle();
+  const loginWithGoogle = useCallback(async (manualIdToken?: string) => {
+    const next = await authService.loginWithGoogle(manualIdToken);
     setSession(next);
   }, []);
 

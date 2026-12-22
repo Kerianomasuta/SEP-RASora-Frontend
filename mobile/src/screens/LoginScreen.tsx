@@ -1,3 +1,7 @@
+/**
+ * [UI Screen] Màn hình xác thực Cổng Khách hàng RASora Mobile (Đăng nhập Email, Google OAuth2, Đăng ký, Quên/Đặt lại mật khẩu).
+ * Tích hợp luồng Google Sign-In 1 chạm, chế độ kiểm thử __DEV__ dán Google ID Token và nhận deep link rasora://reset-password.
+ */
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,6 +23,7 @@ import {
   ArrowRight,
   Box,
   CheckCircle2,
+  Code2,
   Droplets,
   Eye,
   EyeOff,
@@ -39,6 +44,7 @@ import {
   MIN_PASSWORD_CHARS,
   validateNewPassword,
 } from "@shared";
+import { DevGoogleTokenModal } from "../components/DevGoogleTokenModal";
 import { RasoraCard, RasoraGlassSurface } from "../components/RasoraCard";
 import { RasoraLogo } from "../components/RasoraLogo";
 import {
@@ -54,6 +60,7 @@ import {
   hasMobileRemoteApi,
 } from "../services/api";
 import { authService, PostRegisterLoginError } from "../services/authService";
+import { isGoogleSignInCancelled } from "../services/googleAuthService";
 import { DEMO_CUSTOMER } from "../services/mockData";
 import { commonStyles } from "../styles/commonStyles";
 import { RasoraColors, RasoraRadius, RasoraShadows } from "../styles/tokens";
@@ -93,6 +100,10 @@ export function LoginScreen() {
   const [obscurePassword, setObscurePassword] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+  const [devGoogleModalVisible, setDevGoogleModalVisible] = useState(false);
+
+  const isBusy = isSubmitting || isGoogleSubmitting;
 
   // Register state
   const [registerFullName, setRegisterFullName] = useState("");
@@ -156,7 +167,7 @@ export function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (isSubmitting) return;
+    if (isBusy) return;
     const trimmedEmail = email.trim();
     if (!isValidEmail(trimmedEmail)) {
       setErrorMessage("Email chưa đúng định dạng. Vui lòng kiểm tra lại.");
@@ -178,20 +189,29 @@ export function LoginScreen() {
   };
 
   const handleGoogleLogin = async () => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+    if (isBusy) return;
+    setIsGoogleSubmitting(true);
     setErrorMessage(null);
     try {
       await loginWithGoogle();
+      showToast("Đăng nhập Google thành công!");
     } catch (err) {
-      setErrorMessage(getApiErrorMessage(err));
+      if (isGoogleSignInCancelled(err)) {
+        return;
+      }
+      setErrorMessage(
+        getApiErrorMessage(
+          err,
+          "Không thể đăng nhập với Google. Vui lòng thử lại."
+        )
+      );
     } finally {
-      setIsSubmitting(false);
+      setIsGoogleSubmitting(false);
     }
   };
 
   const handleRegister = async () => {
-    if (isSubmitting) return;
+    if (isBusy) return;
     const trimmedFullName = registerFullName.trim();
     const trimmedEmail = registerEmail.trim();
     const trimmedPhone = registerPhone.trim();
@@ -248,7 +268,7 @@ export function LoginScreen() {
   };
 
   const handleRequestPasswordReset = async () => {
-    if (isSubmitting) return;
+    if (isBusy) return;
     const trimmedEmail = forgotEmail.trim();
     if (!trimmedEmail) {
       setErrorMessage("Vui lòng nhập địa chỉ email đã đăng ký.");
@@ -407,7 +427,7 @@ export function LoginScreen() {
 
                   {/* Demo Preset Banner */}
                   <Pressable
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     onPress={() => {
                       setEmail(DEMO_CUSTOMER.email);
                       setPassword("Password@123");
@@ -428,7 +448,7 @@ export function LoginScreen() {
                     <TextInput
                       value={email}
                       onChangeText={setEmail}
-                      editable={!isSubmitting}
+                      editable={!isBusy}
                       keyboardType="email-address"
                       autoCapitalize="none"
                       placeholder="name@rasora.vn"
@@ -440,7 +460,7 @@ export function LoginScreen() {
                   <View style={styles.passwordHeaderRow}>
                     <Text style={commonStyles.inputLabel}>Mật khẩu</Text>
                     <Pressable
-                      disabled={isSubmitting}
+                      disabled={isBusy}
                       onPress={() => switchMode("forgotPassword")}
                     >
                       <Text style={styles.linkText}>Quên mật khẩu?</Text>
@@ -451,7 +471,7 @@ export function LoginScreen() {
                     <TextInput
                       value={password}
                       onChangeText={setPassword}
-                      editable={!isSubmitting}
+                      editable={!isBusy}
                       secureTextEntry={obscurePassword}
                       onSubmitEditing={handleLogin}
                       placeholder="Nhập mật khẩu"
@@ -459,7 +479,7 @@ export function LoginScreen() {
                       style={commonStyles.textInput}
                     />
                     <Pressable
-                      disabled={isSubmitting}
+                      disabled={isBusy}
                       onPress={() => setObscurePassword((v) => !v)}
                       hitSlop={8}
                     >
@@ -472,11 +492,11 @@ export function LoginScreen() {
                   </View>
 
                   <Pressable
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     onPress={handleLogin}
                     style={[
                       commonStyles.primaryButton,
-                      isSubmitting && commonStyles.primaryButtonDisabled,
+                      isBusy && commonStyles.primaryButtonDisabled,
                       styles.submitGap,
                     ]}
                   >
@@ -507,15 +527,51 @@ export function LoginScreen() {
                   </View>
 
                   <Pressable
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     onPress={handleGoogleLogin}
-                    style={styles.googleButton}
+                    style={[
+                      styles.googleButton,
+                      isBusy && styles.googleButtonDisabled,
+                    ]}
                   >
-                    <GoogleMark />
-                    <Text style={styles.googleButtonText}>
-                      Đăng nhập với Google (OAuth2)
-                    </Text>
+                    {isGoogleSubmitting ? (
+                      <>
+                        <ActivityIndicator
+                          size="small"
+                          color={RasoraColors.brandPrimary}
+                        />
+                        <Text style={styles.googleButtonText}>
+                          Đang xác thực với Google...
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <GoogleMark />
+                        <Text style={styles.googleButtonText}>
+                          Đăng nhập với Google (OAuth2)
+                        </Text>
+                      </>
+                    )}
                   </Pressable>
+
+                  {__DEV__ && (
+                    <Pressable
+                      disabled={isBusy}
+                      onPress={() => {
+                        setErrorMessage(null);
+                        setDevGoogleModalVisible(true);
+                      }}
+                      style={[
+                        styles.devTokenButton,
+                        isBusy && styles.googleButtonDisabled,
+                      ]}
+                    >
+                      <Code2 size={15} color={RasoraColors.brandPrimary} />
+                      <Text style={styles.devTokenButtonText}>
+                        [DEV] Dán Google ID Token (OAuth Playground)
+                      </Text>
+                    </Pressable>
+                  )}
 
                   <View style={[commonStyles.divider, styles.footerDivider]} />
                   <View style={styles.footerSwitchRow}>
@@ -523,7 +579,7 @@ export function LoginScreen() {
                       Chưa có tài khoản khách hàng?
                     </Text>
                     <Pressable
-                      disabled={isSubmitting}
+                      disabled={isBusy}
                       onPress={() => switchMode("register")}
                     >
                       <Text style={styles.linkText}>Đăng ký ngay</Text>
@@ -786,6 +842,17 @@ export function LoginScreen() {
           );
         }}
       />
+
+      {__DEV__ && (
+        <DevGoogleTokenModal
+          visible={devGoogleModalVisible}
+          onClose={() => setDevGoogleModalVisible(false)}
+          onSubmitIdToken={async (sanitizedIdToken) => {
+            await loginWithGoogle(sanitizedIdToken);
+            showToast("Đăng nhập Google (DEV ID Token) thành công!");
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -1023,6 +1090,29 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "700",
     color: RasoraColors.textPrimary,
+  },
+  googleButtonDisabled: {
+    opacity: 0.6,
+  },
+  devTokenButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    minHeight: 40,
+    marginTop: 10,
+    borderRadius: RasoraRadius.md,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: RasoraColors.aqua400,
+    backgroundColor: RasoraColors.aqua50,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  devTokenButtonText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: RasoraColors.brandPrimary,
   },
   footerDivider: {
     marginTop: 16,
