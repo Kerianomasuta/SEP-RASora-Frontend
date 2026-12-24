@@ -1,6 +1,6 @@
 /**
  * [UI Screen] Màn hình xác thực Cổng Khách hàng RASora Mobile (Đăng nhập Email, Google OAuth2, Đăng ký, Quên/Đặt lại mật khẩu).
- * Tích hợp luồng Google Sign-In 1 chạm, chế độ kiểm thử __DEV__ dán Google ID Token và nhận deep link rasora://reset-password.
+ * Giao diện tối giản theo phong cách Aqua sạch sẽ; tích hợp luồng deep link rasora://reset-password và nhấn giữ logo trong __DEV__ để mở modal dán Google ID Token.
  */
 import React, { useEffect, useState } from "react";
 import {
@@ -16,26 +16,20 @@ import {
 } from "react-native";
 import * as Linking from "expo-linking";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Box,
   CheckCircle2,
-  Code2,
-  Droplets,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
+  LogIn,
   Mail,
   Phone,
-  Pointer,
   Send,
-  ShieldCheck,
-  Sparkles,
-  Truck,
   User,
 } from "lucide-react-native";
 import {
@@ -45,13 +39,12 @@ import {
   validateNewPassword,
 } from "@shared";
 import { DevGoogleTokenModal } from "../components/DevGoogleTokenModal";
-import { RasoraCard, RasoraGlassSurface } from "../components/RasoraCard";
+import { RasoraCard } from "../components/RasoraCard";
 import { RasoraLogo } from "../components/RasoraLogo";
 import {
   parseResetPasswordDeepLink,
   ResetPasswordModal,
 } from "../components/ResetPasswordModal";
-import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
 import {
@@ -61,9 +54,8 @@ import {
 } from "../services/api";
 import { authService, PostRegisterLoginError } from "../services/authService";
 import { isGoogleSignInCancelled } from "../services/googleAuthService";
-import { DEMO_CUSTOMER } from "../services/mockData";
 import { commonStyles } from "../styles/commonStyles";
-import { RasoraColors, RasoraRadius, RasoraShadows } from "../styles/tokens";
+import { RasoraColors, RasoraRadius } from "../styles/tokens";
 
 type AuthMode = "login" | "register" | "forgotPassword";
 
@@ -95,8 +87,8 @@ export function LoginScreen() {
   const { showToast } = useToast();
 
   const [mode, setMode] = useState<AuthMode>("login");
-  const [email, setEmail] = useState(DEMO_CUSTOMER.email);
-  const [password, setPassword] = useState("Password@123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [obscurePassword, setObscurePassword] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -305,518 +297,484 @@ export function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={commonStyles.screenContainer}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.flex}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+    <View style={styles.screenRoot}>
+      <AuthWaveBackdrop />
+      <SafeAreaView style={styles.safeArea}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.flex}
         >
-          <View style={styles.maxWidthWrap}>
-            {/* Brand Hero Card */}
-            <View style={styles.heroCard}>
-              <Svg
-                style={StyleSheet.absoluteFill}
-                viewBox="0 0 400 220"
-                preserveAspectRatio="xMidYMid slice"
-              >
-                <Circle
-                  cx="345"
-                  cy="55"
-                  r="58"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.24)"
-                  strokeWidth={1.5}
-                />
-                <Circle
-                  cx="345"
-                  cy="55"
-                  r="102"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.24)"
-                  strokeWidth={1.5}
-                />
-                <Circle
-                  cx="345"
-                  cy="55"
-                  r="148"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.24)"
-                  strokeWidth={1.5}
-                />
-                <Path
-                  d="M-20 194 C100 99, 260 62, 420 136"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.22)"
-                  strokeWidth={16}
-                  strokeLinecap="round"
-                />
-              </Svg>
-
-              <View style={styles.heroTopRow}>
-                <RasoraGlassSurface
-                  borderRadius={RasoraRadius.lg}
-                  fillAlpha={0.94}
-                  style={styles.heroLogoPill}
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.maxWidthWrap}>
+              {/* Centered Brand Header */}
+              <View style={styles.brandHeader}>
+                <Pressable
+                  disabled={!__DEV__ || isBusy}
+                  delayLongPress={500}
+                  onLongPress={
+                    __DEV__
+                      ? () => {
+                          setErrorMessage(null);
+                          setDevGoogleModalVisible(true);
+                        }
+                      : undefined
+                  }
                 >
-                  <RasoraLogo size="sm" showSubtitle />
-                </RasoraGlassSurface>
+                  <RasoraLogo size="xl" showSubtitle />
+                </Pressable>
 
-                <View style={styles.freshwaterBadge}>
-                  <Droplets size={13} color={RasoraColors.textPrimary} />
-                  <Text style={styles.freshwaterText}>Nước ngọt 0‰</Text>
-                </View>
+                <Text style={styles.portalTitle}>Cổng khách hàng</Text>
+                <Text style={styles.portalSubtitle}>
+                  Quản lý bản vẽ, mô hình 3D và nghiệm thu hệ thống RAS.
+                </Text>
               </View>
 
-              <Text style={styles.heroHeadline}>
-                Xem Bản vẽ 2D/3D & Nghiệm thu RAS
-              </Text>
-              <Text style={styles.heroSub}>
-                Trực quan hóa mặt bằng bể nuôi, kiểm định AI Design Verifier và xác
-                nhận đơn thiết bị ngay trên di động.
-              </Text>
-
-              <View style={styles.heroChipsRow}>
-                <HeroChip
-                  icon={<Box size={13} color={RasoraColors.aqua800} />}
-                  label="Mô hình 3D"
-                />
-                <HeroChip
-                  icon={<ShieldCheck size={13} color={RasoraColors.aqua800} />}
-                  label="AI Verifier 99,2đ"
-                />
-                <HeroChip
-                  icon={<Truck size={13} color={RasoraColors.aqua800} />}
-                  label="PayOS & Geohash"
-                />
-              </View>
-            </View>
-
-            {/* Auth Form Card */}
-            <RasoraCard
-              padding={20}
-              borderRadius={RasoraRadius.xl}
-              shadowLevel="md"
-              style={styles.formCard}
-            >
-              {errorMessage && (
-                <View style={styles.errorBanner}>
-                  <AlertCircle size={18} color={RasoraColors.danger} />
-                  <Text style={styles.errorBannerText}>{errorMessage}</Text>
-                </View>
-              )}
-
-              {mode === "login" && (
-                <View>
-                  <View style={styles.formHeaderRow}>
-                    <View style={styles.flex}>
-                      <Text style={styles.formTitle}>Chào mừng trở lại</Text>
-                      <Text style={commonStyles.mutedText}>
-                        Đăng nhập Cổng Khách hàng để xem bản vẽ thiết kế
-                      </Text>
-                    </View>
-                    <StatusBadge
-                      label="Customer"
-                      icon={<User size={12} color={RasoraColors.brandPrimary} />}
-                      compact
-                    />
+              {/* Auth Form Card */}
+              <RasoraCard
+                padding={22}
+                borderRadius={RasoraRadius.xl}
+                shadowLevel="md"
+                borderColor="rgba(203, 223, 224, 0.6)"
+                style={styles.formCard}
+              >
+                {errorMessage && (
+                  <View style={styles.errorBanner}>
+                    <AlertCircle size={18} color={RasoraColors.danger} />
+                    <Text style={styles.errorBannerText}>{errorMessage}</Text>
                   </View>
+                )}
 
-                  {/* Demo Preset Banner */}
-                  <Pressable
-                    disabled={isBusy}
-                    onPress={() => {
-                      setEmail(DEMO_CUSTOMER.email);
-                      setPassword("Password@123");
-                      setErrorMessage(null);
-                    }}
-                    style={styles.demoBanner}
-                  >
-                    <Sparkles size={16} color={RasoraColors.brandPrimary} />
-                    <Text style={styles.demoBannerText}>
-                      Tài khoản mẫu: {DEMO_CUSTOMER.name} (REQ-2026-01)
+                {mode === "login" && (
+                  <View>
+                    <Text style={styles.loginCardTitle}>
+                      Đăng nhập tài khoản
                     </Text>
-                    <Pointer size={15} color={RasoraColors.brandPrimary} />
-                  </Pressable>
 
-                  <Text style={commonStyles.inputLabel}>Email đăng nhập</Text>
-                  <View style={commonStyles.inputWrapper}>
-                    <Mail size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={email}
-                      onChangeText={setEmail}
-                      editable={!isBusy}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      placeholder="name@rasora.vn"
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                  </View>
+                    <Text style={styles.fieldLabel}>Email đăng nhập</Text>
+                    <View style={styles.inputBox}>
+                      <Mail
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={email}
+                        onChangeText={setEmail}
+                        editable={!isBusy}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        placeholder="Nhập email của bạn"
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                    </View>
 
-                  <View style={styles.passwordHeaderRow}>
-                    <Text style={commonStyles.inputLabel}>Mật khẩu</Text>
+                    <View style={styles.passwordHeaderRow}>
+                      <Text style={styles.fieldLabelInline}>Mật khẩu</Text>
+                      <Pressable
+                        disabled={isBusy}
+                        onPress={() => switchMode("forgotPassword")}
+                        hitSlop={8}
+                      >
+                        <Text style={styles.forgotLinkText}>
+                          Quên mật khẩu?
+                        </Text>
+                      </Pressable>
+                    </View>
+                    <View style={styles.inputBox}>
+                      <Lock
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={password}
+                        onChangeText={setPassword}
+                        editable={!isBusy}
+                        secureTextEntry={obscurePassword}
+                        onSubmitEditing={handleLogin}
+                        placeholder="••••••••••"
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                      <Pressable
+                        disabled={isBusy}
+                        onPress={() => setObscurePassword((v) => !v)}
+                        hitSlop={8}
+                      >
+                        {obscurePassword ? (
+                          <Eye size={19} color={RasoraColors.textMuted} />
+                        ) : (
+                          <EyeOff size={19} color={RasoraColors.textMuted} />
+                        )}
+                      </Pressable>
+                    </View>
+
                     <Pressable
                       disabled={isBusy}
-                      onPress={() => switchMode("forgotPassword")}
+                      onPress={handleLogin}
+                      style={[
+                        styles.primarySubmitButton,
+                        styles.loginSubmitGap,
+                        isBusy && commonStyles.primaryButtonDisabled,
+                      ]}
                     >
-                      <Text style={styles.linkText}>Quên mật khẩu?</Text>
-                    </Pressable>
-                  </View>
-                  <View style={commonStyles.inputWrapper}>
-                    <Lock size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={password}
-                      onChangeText={setPassword}
-                      editable={!isBusy}
-                      secureTextEntry={obscurePassword}
-                      onSubmitEditing={handleLogin}
-                      placeholder="Nhập mật khẩu"
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                    <Pressable
-                      disabled={isBusy}
-                      onPress={() => setObscurePassword((v) => !v)}
-                      hitSlop={8}
-                    >
-                      {obscurePassword ? (
-                        <Eye size={18} color={RasoraColors.textMuted} />
+                      {isSubmitting ? (
+                        <>
+                          <ActivityIndicator
+                            size="small"
+                            color={RasoraColors.textPrimary}
+                          />
+                          <Text style={styles.primarySubmitText}>
+                            Đang đăng nhập...
+                          </Text>
+                        </>
                       ) : (
-                        <EyeOff size={18} color={RasoraColors.textMuted} />
+                        <>
+                          <LogIn size={19} color={RasoraColors.textPrimary} />
+                          <Text style={styles.primarySubmitText}>
+                            Đăng nhập
+                          </Text>
+                        </>
                       )}
                     </Pressable>
-                  </View>
 
-                  <Pressable
-                    disabled={isBusy}
-                    onPress={handleLogin}
-                    style={[
-                      commonStyles.primaryButton,
-                      isBusy && commonStyles.primaryButtonDisabled,
-                      styles.submitGap,
-                    ]}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <ActivityIndicator
-                          size="small"
-                          color={RasoraColors.textPrimary}
-                        />
-                        <Text style={commonStyles.primaryButtonText}>
-                          Đang đăng nhập...
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <ArrowRight size={18} color={RasoraColors.textPrimary} />
-                        <Text style={commonStyles.primaryButtonText}>
-                          Đăng nhập xem bản vẽ
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
+                    <View style={styles.orRow}>
+                      <View style={[commonStyles.divider, styles.flex]} />
+                      <Text style={styles.orText}>Hoặc tiếp tục với</Text>
+                      <View style={[commonStyles.divider, styles.flex]} />
+                    </View>
 
-                  <View style={styles.orRow}>
-                    <View style={[commonStyles.divider, styles.flex]} />
-                    <Text style={styles.orText}>hoặc tiếp tục với</Text>
-                    <View style={[commonStyles.divider, styles.flex]} />
-                  </View>
-
-                  <Pressable
-                    disabled={isBusy}
-                    onPress={handleGoogleLogin}
-                    style={[
-                      styles.googleButton,
-                      isBusy && styles.googleButtonDisabled,
-                    ]}
-                  >
-                    {isGoogleSubmitting ? (
-                      <>
-                        <ActivityIndicator
-                          size="small"
-                          color={RasoraColors.brandPrimary}
-                        />
-                        <Text style={styles.googleButtonText}>
-                          Đang xác thực với Google...
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <GoogleMark />
-                        <Text style={styles.googleButtonText}>
-                          Đăng nhập với Google (OAuth2)
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-
-                  {__DEV__ && (
                     <Pressable
                       disabled={isBusy}
-                      onPress={() => {
-                        setErrorMessage(null);
-                        setDevGoogleModalVisible(true);
-                      }}
+                      onPress={handleGoogleLogin}
                       style={[
-                        styles.devTokenButton,
+                        styles.googleButton,
                         isBusy && styles.googleButtonDisabled,
                       ]}
                     >
-                      <Code2 size={15} color={RasoraColors.brandPrimary} />
-                      <Text style={styles.devTokenButtonText}>
-                        [DEV] Dán Google ID Token (OAuth Playground)
+                      {isGoogleSubmitting ? (
+                        <>
+                          <ActivityIndicator
+                            size="small"
+                            color={RasoraColors.brandPrimary}
+                          />
+                          <Text style={styles.googleButtonText}>
+                            Đang xác thực với Google...
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <GoogleMark />
+                          <Text style={styles.googleButtonText}>
+                            Tiếp tục với Google
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </View>
+                )}
+
+                {mode === "register" && (
+                  <View style={styles.registerStack}>
+                    <View style={styles.subHeaderRow}>
+                      <Pressable
+                        disabled={isSubmitting}
+                        onPress={() => switchMode("login")}
+                        hitSlop={8}
+                      >
+                        <ArrowLeft
+                          size={20}
+                          color={RasoraColors.brandPrimary}
+                        />
+                      </Pressable>
+                      <View style={styles.flex}>
+                        <Text style={styles.formTitle}>Đăng ký Khách hàng</Text>
+                        <Text style={commonStyles.mutedText}>
+                          {`Tạo tài khoản mới (mật khẩu tối thiểu ${MIN_PASSWORD_CHARS} ký tự)`}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.inputBox}>
+                      <User
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={registerFullName}
+                        onChangeText={setRegisterFullName}
+                        editable={!isSubmitting}
+                        autoCapitalize="words"
+                        placeholder="Họ và tên *"
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                    </View>
+
+                    <View style={styles.inputBox}>
+                      <Mail
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={registerEmail}
+                        onChangeText={setRegisterEmail}
+                        editable={!isSubmitting}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        placeholder="Email *"
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                    </View>
+
+                    <View style={styles.inputBox}>
+                      <Phone
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={registerPhone}
+                        onChangeText={setRegisterPhone}
+                        editable={!isSubmitting}
+                        keyboardType="phone-pad"
+                        placeholder="Số điện thoại (tùy chọn, VD: 0908552119)"
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                    </View>
+
+                    <View style={styles.inputBox}>
+                      <Lock
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={registerPassword}
+                        onChangeText={setRegisterPassword}
+                        editable={!isSubmitting}
+                        secureTextEntry={obscureRegisterPassword}
+                        onSubmitEditing={handleRegister}
+                        placeholder={`Mật khẩu (tối thiểu ${MIN_PASSWORD_CHARS} ký tự) *`}
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                      <Pressable
+                        disabled={isSubmitting}
+                        onPress={() => setObscureRegisterPassword((v) => !v)}
+                        hitSlop={8}
+                      >
+                        {obscureRegisterPassword ? (
+                          <Eye size={19} color={RasoraColors.textMuted} />
+                        ) : (
+                          <EyeOff size={19} color={RasoraColors.textMuted} />
+                        )}
+                      </Pressable>
+                    </View>
+
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={handleRegister}
+                      style={[
+                        styles.primarySubmitButton,
+                        isSubmitting && commonStyles.primaryButtonDisabled,
+                      ]}
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <ActivityIndicator
+                            size="small"
+                            color={RasoraColors.textPrimary}
+                          />
+                          <Text style={styles.primarySubmitText}>
+                            Đang tạo tài khoản...
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <ArrowRight
+                            size={18}
+                            color={RasoraColors.textPrimary}
+                          />
+                          <Text style={styles.primarySubmitText}>
+                            Đăng ký tài khoản
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </View>
+                )}
+
+                {mode === "forgotPassword" && (
+                  <View style={styles.registerStack}>
+                    <View style={styles.subHeaderRow}>
+                      <Pressable
+                        disabled={isSubmitting}
+                        onPress={() => switchMode("login")}
+                        hitSlop={8}
+                      >
+                        <ArrowLeft
+                          size={20}
+                          color={RasoraColors.brandPrimary}
+                        />
+                      </Pressable>
+                      <View style={styles.flex}>
+                        <Text style={styles.formTitle}>Khôi phục mật khẩu</Text>
+                        <Text style={commonStyles.mutedText}>
+                          Nhập email đã đăng ký để nhận liên kết đặt lại mật
+                          khẩu
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.inputBox}>
+                      <Mail
+                        size={19}
+                        color={RasoraColors.textMuted}
+                        style={styles.fieldIcon}
+                      />
+                      <TextInput
+                        value={forgotEmail}
+                        onChangeText={(value) => {
+                          setForgotEmail(value);
+                          if (resetMailSuccessMessage) {
+                            setResetMailSuccessMessage(null);
+                          }
+                        }}
+                        editable={!isSubmitting}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        onSubmitEditing={handleRequestPasswordReset}
+                        placeholder="Email đã đăng ký"
+                        placeholderTextColor="#7B959A"
+                        style={commonStyles.textInput}
+                      />
+                    </View>
+
+                    {resetMailSuccessMessage && (
+                      <View style={styles.successBanner}>
+                        <CheckCircle2
+                          size={18}
+                          color={RasoraColors.success}
+                        />
+                        <Text style={styles.successBannerText}>
+                          {resetMailSuccessMessage}
+                        </Text>
+                      </View>
+                    )}
+
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={handleRequestPasswordReset}
+                      style={[
+                        styles.primarySubmitButton,
+                        isSubmitting && commonStyles.primaryButtonDisabled,
+                      ]}
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <ActivityIndicator
+                            size="small"
+                            color={RasoraColors.textPrimary}
+                          />
+                          <Text style={styles.primarySubmitText}>
+                            Đang gửi yêu cầu...
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <Send size={17} color={RasoraColors.textPrimary} />
+                          <Text style={styles.primarySubmitText}>
+                            {resetMailSuccessMessage
+                              ? "Gửi lại liên kết qua Email"
+                              : "Gửi liên kết đặt lại mật khẩu"}
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => {
+                        setDeepLinkUuid("");
+                        setResetModalVisible(true);
+                      }}
+                      style={commonStyles.outlinedButton}
+                    >
+                      <KeyRound size={17} color={RasoraColors.brandPrimary} />
+                      <Text style={commonStyles.outlinedButtonText}>
+                        {resetMailSuccessMessage
+                          ? "Nhập liên kết / mã UUID để đặt mật khẩu mới"
+                          : "Đã có liên kết hoặc mã UUID từ email?"}
                       </Text>
                     </Pressable>
-                  )}
+                  </View>
+                )}
+              </RasoraCard>
 
-                  <View style={[commonStyles.divider, styles.footerDivider]} />
+              {/* Outside Footer */}
+              <View style={styles.outsideFooter}>
+                {mode === "login" && (
                   <View style={styles.footerSwitchRow}>
-                    <Text style={commonStyles.mutedText}>
-                      Chưa có tài khoản khách hàng?
+                    <Text style={styles.footerPromptText}>
+                      Chưa có tài khoản?
                     </Text>
                     <Pressable
                       disabled={isBusy}
                       onPress={() => switchMode("register")}
-                    >
-                      <Text style={styles.linkText}>Đăng ký ngay</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
-
-              {mode === "register" && (
-                <View style={styles.registerStack}>
-                  <View style={styles.subHeaderRow}>
-                    <Pressable
-                      disabled={isSubmitting}
-                      onPress={() => switchMode("login")}
                       hitSlop={8}
                     >
-                      <ArrowLeft size={20} color={RasoraColors.brandPrimary} />
-                    </Pressable>
-                    <View style={styles.flex}>
-                      <Text style={styles.formTitle}>Đăng ký Khách hàng</Text>
-                      <Text style={commonStyles.mutedText}>
-                        {`Tạo tài khoản mới (mật khẩu tối thiểu ${MIN_PASSWORD_CHARS} ký tự)`}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={commonStyles.inputWrapper}>
-                    <User size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={registerFullName}
-                      onChangeText={setRegisterFullName}
-                      editable={!isSubmitting}
-                      autoCapitalize="words"
-                      placeholder="Họ và tên *"
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                  </View>
-
-                  <View style={commonStyles.inputWrapper}>
-                    <Mail size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={registerEmail}
-                      onChangeText={setRegisterEmail}
-                      editable={!isSubmitting}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      placeholder="Email *"
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                  </View>
-
-                  <View style={commonStyles.inputWrapper}>
-                    <Phone size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={registerPhone}
-                      onChangeText={setRegisterPhone}
-                      editable={!isSubmitting}
-                      keyboardType="phone-pad"
-                      placeholder="Số điện thoại (tùy chọn, VD: 0908552119)"
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                  </View>
-
-                  <View style={commonStyles.inputWrapper}>
-                    <Lock size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={registerPassword}
-                      onChangeText={setRegisterPassword}
-                      editable={!isSubmitting}
-                      secureTextEntry={obscureRegisterPassword}
-                      onSubmitEditing={handleRegister}
-                      placeholder={`Mật khẩu (tối thiểu ${MIN_PASSWORD_CHARS} ký tự) *`}
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                    <Pressable
-                      disabled={isSubmitting}
-                      onPress={() => setObscureRegisterPassword((v) => !v)}
-                      hitSlop={8}
-                    >
-                      {obscureRegisterPassword ? (
-                        <Eye size={18} color={RasoraColors.textMuted} />
-                      ) : (
-                        <EyeOff size={18} color={RasoraColors.textMuted} />
-                      )}
+                      <Text style={styles.footerLinkText}>Đăng ký ngay</Text>
                     </Pressable>
                   </View>
+                )}
 
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={handleRegister}
-                    style={[
-                      commonStyles.primaryButton,
-                      isSubmitting && commonStyles.primaryButtonDisabled,
-                    ]}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <ActivityIndicator
-                          size="small"
-                          color={RasoraColors.textPrimary}
-                        />
-                        <Text style={commonStyles.primaryButtonText}>
-                          Đang tạo tài khoản...
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <ArrowRight size={18} color={RasoraColors.textPrimary} />
-                        <Text style={commonStyles.primaryButtonText}>
-                          Đăng ký tài khoản
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-
+                {mode === "register" && (
                   <View style={styles.footerSwitchRow}>
-                    <Text style={commonStyles.mutedText}>Đã có tài khoản?</Text>
-                    <Pressable
-                      disabled={isSubmitting}
-                      onPress={() => switchMode("login")}
-                    >
-                      <Text style={styles.linkText}>Đăng nhập ngay</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
-
-              {mode === "forgotPassword" && (
-                <View style={styles.registerStack}>
-                  <View style={styles.subHeaderRow}>
+                    <Text style={styles.footerPromptText}>Đã có tài khoản?</Text>
                     <Pressable
                       disabled={isSubmitting}
                       onPress={() => switchMode("login")}
                       hitSlop={8}
                     >
-                      <ArrowLeft size={20} color={RasoraColors.brandPrimary} />
+                      <Text style={styles.footerLinkText}>Đăng nhập ngay</Text>
                     </Pressable>
-                    <View style={styles.flex}>
-                      <Text style={styles.formTitle}>Khôi phục mật khẩu</Text>
-                      <Text style={commonStyles.mutedText}>
-                        Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu
-                      </Text>
-                    </View>
                   </View>
+                )}
 
-                  <View style={commonStyles.inputWrapper}>
-                    <Mail size={18} color={RasoraColors.textMuted} style={styles.fieldIcon} />
-                    <TextInput
-                      value={forgotEmail}
-                      onChangeText={(value) => {
-                        setForgotEmail(value);
-                        if (resetMailSuccessMessage) {
-                          setResetMailSuccessMessage(null);
-                        }
-                      }}
-                      editable={!isSubmitting}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      onSubmitEditing={handleRequestPasswordReset}
-                      placeholder="Email đã đăng ký"
-                      placeholderTextColor={RasoraColors.textMuted}
-                      style={commonStyles.textInput}
-                    />
-                  </View>
-
-                  {resetMailSuccessMessage && (
-                    <View style={styles.successBanner}>
-                      <CheckCircle2 size={18} color={RasoraColors.success} />
-                      <Text style={styles.successBannerText}>
-                        {resetMailSuccessMessage}
+                {mode === "forgotPassword" && (
+                  <View style={styles.footerSwitchRow}>
+                    <Text style={styles.footerPromptText}>Nhớ mật khẩu?</Text>
+                    <Pressable
+                      disabled={isSubmitting}
+                      onPress={() => switchMode("login")}
+                      hitSlop={8}
+                    >
+                      <Text style={styles.footerLinkText}>
+                        Quay lại đăng nhập
                       </Text>
-                    </View>
-                  )}
+                    </Pressable>
+                  </View>
+                )}
 
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={handleRequestPasswordReset}
-                    style={[
-                      commonStyles.primaryButton,
-                      isSubmitting && commonStyles.primaryButtonDisabled,
-                    ]}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <ActivityIndicator
-                          size="small"
-                          color={RasoraColors.textPrimary}
-                        />
-                        <Text style={commonStyles.primaryButtonText}>
-                          Đang gửi yêu cầu...
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <Send size={17} color={RasoraColors.textPrimary} />
-                        <Text style={commonStyles.primaryButtonText}>
-                          {resetMailSuccessMessage
-                            ? "Gửi lại liên kết qua Email"
-                            : "Gửi liên kết đặt lại mật khẩu"}
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={() => {
-                      setDeepLinkUuid("");
-                      setResetModalVisible(true);
-                    }}
-                    style={commonStyles.outlinedButton}
-                  >
-                    <KeyRound size={17} color={RasoraColors.brandPrimary} />
-                    <Text style={commonStyles.outlinedButtonText}>
-                      {resetMailSuccessMessage
-                        ? "Nhập liên kết / mã UUID để đặt mật khẩu mới"
-                        : "Đã có liên kết hoặc mã UUID từ email?"}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    disabled={isSubmitting}
-                    onPress={() => switchMode("login")}
-                    style={styles.centerLink}
-                  >
-                    <Text style={styles.linkText}>Quay lại Đăng nhập</Text>
-                  </Pressable>
-                </View>
-              )}
-            </RasoraCard>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+                <Text style={styles.copyrightText}>© 2026 RASora</Text>
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
 
       <ResetPasswordModal
         visible={resetModalVisible}
@@ -853,22 +811,51 @@ export function LoginScreen() {
           }}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
-function HeroChip({ icon, label }: { icon: React.ReactNode; label: string }) {
+function AuthWaveBackdrop() {
   return (
-    <View style={styles.heroChip}>
-      {icon}
-      <Text style={styles.heroChipText}>{label}</Text>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {/* Top-right decorative soft aqua waves */}
+      <Svg
+        style={styles.topWaveSvg}
+        viewBox="0 0 280 220"
+        preserveAspectRatio="none"
+      >
+        <Path
+          d="M95 0 C115 58, 178 72, 214 122 C242 160, 258 196, 280 212 L280 0 Z"
+          fill="rgba(188, 228, 230, 0.36)"
+        />
+        <Path
+          d="M155 0 C172 44, 218 62, 245 106 C262 134, 270 158, 280 172 L280 0 Z"
+          fill="rgba(133, 206, 209, 0.22)"
+        />
+      </Svg>
+
+      {/* Bottom decorative layered aqua waves */}
+      <Svg
+        style={styles.bottomWaveSvg}
+        viewBox="0 0 400 115"
+        preserveAspectRatio="none"
+      >
+        <Path
+          d="M0 44 C110 14, 250 78, 400 32 L400 115 L0 115 Z"
+          fill="rgba(188, 228, 230, 0.38)"
+        />
+        <Path
+          d="M0 70 C135 42, 265 96, 400 62 L400 115 L0 115 Z"
+          fill="rgba(133, 206, 209, 0.26)"
+        />
+      </Svg>
     </View>
   );
 }
 
 function GoogleMark() {
   return (
-    <Svg width={18} height={18} viewBox="0 0 24 24">
+    <Svg width={20} height={20} viewBox="0 0 24 24">
       <Path
         d="M21.8 12.23c0-.7-.06-1.37-.18-2.02H12v3.82h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.45Z"
         fill="#4285F4"
@@ -891,97 +878,72 @@ function GoogleMark() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  screenRoot: {
+    flex: 1,
+    backgroundColor: RasoraColors.surfaceCanvas,
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: "transparent",
+  },
+  topWaveSvg: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 280,
+    height: 220,
+  },
+  bottomWaveSvg: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 115,
+  },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingHorizontal: 20,
+    paddingTop: 12,
     paddingBottom: 28,
+    flexGrow: 1,
+    justifyContent: "center",
     alignItems: "center",
   },
   maxWidthWrap: {
     width: "100%",
-    maxWidth: 460,
+    maxWidth: 440,
     gap: 16,
   },
-  heroCard: {
-    backgroundColor: RasoraColors.aqua300,
-    borderRadius: RasoraRadius.xl,
-    borderWidth: 1,
-    borderColor: "rgba(104, 186, 190, 0.45)",
-    padding: 20,
-    overflow: "hidden",
-    ...RasoraShadows.md,
-  },
-  heroTopRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  brandHeader: {
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
+    paddingTop: 18,
+    marginBottom: 6,
   },
-  heroLogoPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  freshwaterBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(255,255,255,0.68)",
-    borderRadius: RasoraRadius.pill,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.85)",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  freshwaterText: {
-    fontSize: 11,
+  portalTitle: {
+    marginTop: 20,
+    fontSize: 26,
+    lineHeight: 33,
     fontWeight: "800",
     color: RasoraColors.textPrimary,
-  },
-  heroHeadline: {
-    marginTop: 18,
-    fontSize: 21,
-    fontWeight: "800",
-    color: RasoraColors.textPrimary,
-    lineHeight: 27,
     letterSpacing: 0,
+    textAlign: "center",
   },
-  heroSub: {
-    marginTop: 6,
-    fontSize: 12.5,
-    color: "rgba(13, 48, 54, 0.86)",
-    lineHeight: 18.5,
+  portalSubtitle: {
+    marginTop: 8,
+    fontSize: 14.5,
+    lineHeight: 21,
     fontWeight: "500",
-  },
-  heroChipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 14,
-  },
-  heroChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(255,255,255,0.72)",
-    borderRadius: RasoraRadius.pill,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.9)",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  heroChipText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: RasoraColors.textPrimary,
+    color: RasoraColors.textMuted,
+    textAlign: "center",
+    maxWidth: 320,
   },
   formCard: {},
-  formHeaderRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 10,
-    marginBottom: 14,
+  loginCardTitle: {
+    fontSize: 21,
+    lineHeight: 28,
+    fontWeight: "800",
+    color: RasoraColors.textPrimary,
+    letterSpacing: 0,
+    marginBottom: 18,
   },
   subHeaderRow: {
     flexDirection: "row",
@@ -996,23 +958,26 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     marginBottom: 3,
   },
-  demoBanner: {
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: RasoraColors.textPrimary,
+    marginBottom: 8,
+  },
+  fieldLabelInline: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: RasoraColors.textPrimary,
+  },
+  inputBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: "rgba(221, 242, 243, 0.7)",
-    borderRadius: RasoraRadius.md,
+    backgroundColor: "#F6FBFB",
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: RasoraColors.aqua200,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  demoBannerText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "700",
-    color: RasoraColors.brandPrimary,
+    borderColor: "#D3E4E5",
+    paddingHorizontal: 14,
+    minHeight: 50,
   },
   errorBanner: {
     flexDirection: "row",
@@ -1054,24 +1019,42 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 14,
+    marginTop: 16,
+    marginBottom: 8,
   },
-  linkText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: RasoraColors.brandPrimary,
+  forgotLinkText: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: "#0E7C86",
   },
-  submitGap: {
-    marginTop: 18,
+  primarySubmitButton: {
+    backgroundColor: RasoraColors.aqua300,
+    borderRadius: 14,
+    minHeight: 52,
+    paddingHorizontal: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  loginSubmitGap: {
+    marginTop: 22,
+  },
+  primarySubmitText: {
+    fontSize: 15.5,
+    fontWeight: "800",
+    color: RasoraColors.textPrimary,
+    letterSpacing: 0,
   },
   orRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginVertical: 14,
+    gap: 12,
+    marginVertical: 18,
   },
   orText: {
-    fontSize: 11.5,
+    fontSize: 13,
+    fontWeight: "500",
     color: RasoraColors.textMuted,
   },
   googleButton: {
@@ -1079,44 +1062,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    minHeight: 48,
-    borderRadius: RasoraRadius.md,
-    borderWidth: 1.5,
-    borderColor: RasoraColors.borderSubtle,
+    minHeight: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#D3E4E5",
     backgroundColor: RasoraColors.surfaceCard,
     paddingHorizontal: 16,
   },
   googleButtonText: {
-    fontSize: 13.5,
+    fontSize: 15,
     fontWeight: "700",
     color: RasoraColors.textPrimary,
   },
   googleButtonDisabled: {
     opacity: 0.6,
   },
-  devTokenButton: {
-    flexDirection: "row",
+  registerStack: {
+    gap: 12,
+  },
+  outsideFooter: {
     alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    minHeight: 40,
-    marginTop: 10,
-    borderRadius: RasoraRadius.md,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: RasoraColors.aqua400,
-    backgroundColor: RasoraColors.aqua50,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  devTokenButtonText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: RasoraColors.brandPrimary,
-  },
-  footerDivider: {
-    marginTop: 16,
-    marginBottom: 12,
+    marginTop: 6,
+    gap: 12,
   },
   footerSwitchRow: {
     flexDirection: "row",
@@ -1125,11 +1092,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
   },
-  registerStack: {
-    gap: 12,
+  footerPromptText: {
+    fontSize: 13.5,
+    fontWeight: "500",
+    color: RasoraColors.textSecondary,
   },
-  centerLink: {
-    alignItems: "center",
-    paddingVertical: 6,
+  footerLinkText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#0E7C86",
+  },
+  copyrightText: {
+    fontSize: 12.5,
+    fontWeight: "500",
+    color: RasoraColors.textMuted,
   },
 });
