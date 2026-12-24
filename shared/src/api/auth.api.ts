@@ -1,6 +1,6 @@
 /**
- * [API Service] Factory gọi 9 API Authentication dùng chung cho Web và Mobile (React Native)
- * Mục đích: Nhận ApiClient của từng nền tảng (Web/RN) và cung cấp tập hàm async chuẩn hóa cho register, login, google/callback, update-user, forgot-password, change-password, refreshToken và logout.
+ * [API Service] Factory gọi 10 API Authentication dùng chung cho Web và Mobile (React Native)
+ * Mục đích: Nhận ApiClient của từng nền tảng (Web/RN) và cung cấp tập hàm async chuẩn hóa cho register, login, google/callback, google/mobile, update-user, forgot-password, change-password, refreshToken và logout.
  */
 
 import type { ApiClient } from "./client";
@@ -10,6 +10,8 @@ import type {
   ChangePasswordRequestDto,
   ForgotPasswordRequestDto,
   GoogleCallbackParams,
+  GoogleMobileLoginRequestDto,
+  GoogleMobileLoginResponseDto,
   LoginRequestDto,
   RegisterRequestDto,
   RegisterResponseDto,
@@ -62,6 +64,17 @@ export function createAuthApi(client: ApiClient) {
 
       return client.get<AuthMessageResponseDto>(
         `${API_ENDPOINTS.auth.googleCallback}?${query.toString()}`,
+        { signal, skipAuthRefresh: true },
+      );
+    },
+
+    loginWithGoogleMobile(
+      payload: GoogleMobileLoginRequestDto,
+      signal?: AbortSignal,
+    ): Promise<GoogleMobileLoginResponseDto> {
+      return client.post<GoogleMobileLoginResponseDto>(
+        API_ENDPOINTS.auth.googleMobile,
+        { idToken: payload.idToken.trim() },
         { signal, skipAuthRefresh: true },
       );
     },

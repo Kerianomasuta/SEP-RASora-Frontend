@@ -1,3 +1,7 @@
+/**
+ * [UI Component] Vector RASora Holo Prism Droplet + 3D Cube logo synchronized with
+ * `web/src/components/common/RasoraLogo.tsx`.
+ */
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, {
@@ -12,7 +16,7 @@ import Svg, {
 import { MONO_FONT_FAMILY } from "../styles/theme";
 import { RasoraColors } from "../styles/tokens";
 
-export type RasoraLogoSize = "sm" | "md" | "lg";
+export type RasoraLogoSize = "sm" | "md" | "lg" | "xl";
 
 interface RasoraLogoProps {
   size?: RasoraLogoSize;
@@ -20,20 +24,19 @@ interface RasoraLogoProps {
   showDot?: boolean;
 }
 
-/**
- * Vector RASora Holo Prism Droplet + 3D Cube logo synchronized with
- * `web/src/components/common/RasoraLogo.tsx`.
- */
 export function RasoraLogo({
   size = "md",
   showSubtitle = false,
   showDot = true,
 }: RasoraLogoProps) {
-  const iconSize = size === "sm" ? 34 : size === "md" ? 42 : 52;
-  const titleFontSize = size === "sm" ? 18 : size === "md" ? 22 : 28;
+  const iconSize =
+    size === "sm" ? 34 : size === "md" ? 42 : size === "lg" ? 52 : 64;
+  const titleFontSize =
+    size === "sm" ? 18 : size === "md" ? 22 : size === "lg" ? 28 : 34;
+  const rowGap = size === "xl" ? 12 : 10;
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { gap: rowGap }]}>
       <Svg width={iconSize} height={iconSize} viewBox="0 0 64 64">
         <Defs>
           <RadialGradient id="dropletGrad" cx="45%" cy="32%" r="72%">
@@ -136,7 +139,14 @@ export function RasoraLogo({
           )}
         </View>
         {showSubtitle && (
-          <Text style={styles.subtitle}>RECIRCULATING AQUA 3D</Text>
+          <Text
+            style={[
+              styles.subtitle,
+              size === "xl" && styles.subtitleXl,
+            ]}
+          >
+            RECIRCULATING AQUA 3D
+          </Text>
         )}
       </View>
     </View>
@@ -147,7 +157,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
   },
   textCol: {
     justifyContent: "center",
@@ -177,5 +186,10 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: RasoraColors.brandPrimary,
     letterSpacing: 1.1,
+  },
+  subtitleXl: {
+    marginTop: 3,
+    fontSize: 10.5,
+    letterSpacing: 1.35,
   },
 });
